@@ -42,6 +42,10 @@ CREATE TABLE delicacy_allergens (
 CREATE INDEX idx_delicacies_name_lower ON delicacies (LOWER(name));
 CREATE INDEX idx_delicacy_allergens_allergen ON delicacy_allergens (allergen_id);
 
+-----------
+-- DATASET
+-----------
+
 -- Allergens used by your data
 INSERT INTO allergens (name, description, affected_population) VALUES
 ('Shellfish', 'Crustaceans and mollusks such as crab, shrimp and shellfish.', 'People with shellfish allergy'),
@@ -49,11 +53,6 @@ INSERT INTO allergens (name, description, affected_population) VALUES
 ('Peanuts',   'Legume that can cause severe allergic reactions.', 'People with peanut allergy'),
 ('Milk',      'Dairy proteins found in milk and milk-based ingredients.', 'People with milk allergy'),
 ('Soy',       'Soybeans and soy-based products such as soy sauce.', 'People with soy allergy');
-
------------
--- DATASET
------------
-
 
 -- Delicacies
 INSERT INTO delicacies
