@@ -10,12 +10,7 @@ CREATE TABLE delicacies (
     id               SERIAL PRIMARY KEY,
     name             VARCHAR(255) NOT NULL,
     description      TEXT NOT NULL,
-    region           VARCHAR(100) NOT NULL DEFAULT 'Caraga Region'
-                     CHECK (region = 'Caraga Region'),
-    origin           VARCHAR(255),
     ingredients      TEXT[] NOT NULL,
-    allergen_status  VARCHAR(20) NOT NULL DEFAULT 'UNVERIFIED'
-                     CHECK (allergen_status IN ('HAS_ALLERGENS', 'NONE_IDENTIFIED', 'UNVERIFIED')),
     caution_message  TEXT NOT NULL,
     source_refs      TEXT[],
     image_ref        VARCHAR(255),
@@ -49,28 +44,24 @@ CREATE INDEX idx_delicacy_allergens_allergen ON delicacy_allergens (allergen_id)
 -- Allergens used by your data
 INSERT INTO allergens (name, description, affected_population) VALUES
 ('Shellfish', 'Crustaceans and mollusks such as crab, shrimp and shellfish.', 'People with shellfish allergy'),
-('Fish',      'Finned fish and fish-based products such as fermented fish.', 'People with fish allergy'),
 ('Peanuts',   'Legume that can cause severe allergic reactions.', 'People with peanut allergy'),
 ('Milk',      'Dairy proteins found in milk and milk-based ingredients.', 'People with milk allergy'),
-('Soy',       'Soybeans and soy-based products such as soy sauce.', 'People with soy allergy');
+('Soy',       'Soybeans and soy-based products such as soy sauce.', 'People with soy allergy'),
+('Fish',      'Finned fish and fish-based products such as fermented fish.', 'People with fish allergy');
 
 -- Delicacies
 INSERT INTO delicacies
-(name, description, origin, ingredients, allergen_status, caution_message, source_refs) VALUES
+(name, description, ingredients, caution_message, source_refs) VALUES
 
 ('Bunta''a',
  'Traditional Butuanon dish of crab stuffed with fresh young coconut and the crab''s aligue (crab fat), seasoned with fresh herbs and spices and cooked in coconut milk, giving it a rich, savory and creamy flavor.',
- 'Butuan',
  ARRAY['Crabs','Coconut meat','Crab fat (aligue)','Coconut milk','Ginger','Garlic','Onions','Local herbs'],
- 'HAS_ALLERGENS',
  'If you have crab or shellfish allergies please avoid eating bunta''a unless its safety has been confirmed. Always verify the ingredients and preparation method with the food vendor before consuming.',
  ARRAY['https://phworldexpo.tpb.gov.ph/ph-scrim-caraga/']),
 
 ('Palagsing',
  'Traditional Butuanon delicacy made from unaw, a starch extracted from the inner part of the lumbia or sago palm. It is mixed with young coconut meat and brown sugar, wrapped in banana leaves, and steamed or boiled until soft, sticky and chewy. Traditionally enjoyed with coffee or hot chocolate.',
- 'Butuan',
  ARRAY['Unaw (sago palm starch)','Young coconut meat','Brown sugar'],
- 'NONE_IDENTIFIED',
  'No common allergens identified in the typical recipe. Ingredients vary by vendor, so always ask before eating.',
  ARRAY['https://phworldexpo.tpb.gov.ph/palagsing/',
        'https://caraga.dost.gov.ph/barangay-maug-women-create-livelihoods-through-value-added-unaw-products/',
@@ -78,27 +69,21 @@ INSERT INTO delicacies
 
 ('Sayongsong',
  'Traditional steamed rice cake from Surigao del Norte made from ground rice, brown sugar, coconut milk and peanuts. Steamed and wrapped in banana leaves folded into a distinctive cone shape, with a soft, chewy texture and rich coconut flavor.',
- 'Surigao del Norte',
  ARRAY['Ground/glutinous rice','Brown sugar','Coconut milk','Roasted peanuts'],
- 'HAS_ALLERGENS',
  'If you have peanut allergies avoid eating the sayongsong unless its safety has been confirmed. Some versions may contain milk or other additional ingredients. Always verify the ingredients and preparation method with the food vendor before consuming.',
  ARRAY['https://phworldexpo.tpb.gov.ph/sayongsong/',
        'https://tpb.gov.ph/wp-content/uploads/2023/10/R13-info.pdf',
        'https://www.sunstar.com.ph/more-articles/sayongsong-surigao-citys-sweet-delicacy']),
 
 ('Binaga',
- 'Traditional Surigao delicacy of fermented fish. Fresh haluan (mudfish) is preserved with sea salt and other ingredients, producing a savory, salty and slightly sour fermented fish product.',
- 'Surigao',
- ARRAY['Fresh haluan (mudfish)','Sea salt','Onion','Ginger','Vinegar','Chili peppers'],
- 'HAS_ALLERGENS',
+ 'Traditional Surigao delicacy made from small fish locally known as poot-poot. The fish is preserved through fermentation with salt and other ingredients, producing a savory, salty, and slightly sour fermented fish product. Since the start of the Naliyagan Festival in 1993, Binaga became the main attraction because of the aroma of the roasted mudfish that fills the air.',
+ ARRAY['Fresh haluan/dalag (mudfish)','Sea salt','Charcoal'],
  'If you have fish allergies avoid eating binaga unless its safety has been confirmed. Check the specific product label and preparation method for additional ingredients and possible cross-contact.',
  ARRAY['https://www.scribd.com/document/422586451/REGION-13-CARAGAAAAAAA-docx']),
 
-('Kinilaw',
+('Kinilaw na Isda',
  'Traditional Filipino dish of fresh raw fish or seafood cured in vinegar, usually with aromatics and souring ingredients. The word comes from the Visayan term kilaw, meaning "to be eaten raw".',
- NULL,
  ARRAY['Fresh raw fish (tanigi, tuna)','Coconut vinegar (sukang tuba)','Ginger','Red/purple onion','Chili','Calamansi','Salt','Black pepper'],
- 'HAS_ALLERGENS',
  'If you have fish allergies avoid eating kinilaw unless its safety has been confirmed. Some versions may contain other seafood such as shellfish or mollusks, while sauces and seasonings can introduce additional allergens such as soy or additional fish. Because kinilaw is made from raw or minimally cured seafood, freshness, proper handling, and preparation are also important for food safety. Always verify the ingredients and preparation method of Kinilaw.',
  ARRAY['https://www.untourism.int/kinilaw-margarita-fores',
        'https://sites.google.com/manila.uphsl.edu.ph/pinoyfoodhub/region-xiii?pli=1&authuser=0']);
@@ -112,7 +97,6 @@ FROM (VALUES
   ('Sayongsong',  'Milk',      'MAY_CONTAIN', 'Some versions may contain milk'),
   ('Binaga',      'Fish',      'CONTAINS',    'Fermented haluan (mudfish)'),
   ('Kinilaw',     'Fish',      'CONTAINS',    'Raw fish (tanigi, tuna)'),
-  ('Kinilaw',     'Shellfish', 'MAY_CONTAIN', 'Some versions include other seafood or mollusks'),
   ('Kinilaw',     'Soy',       'MAY_CONTAIN', 'Sauces and seasonings may add soy')
 ) AS v(dname, aname, presence, notes)
 JOIN delicacies d ON d.name = v.dname
