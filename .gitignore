@@ -1,0 +1,32 @@
+# Local secrets and environments
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Flutter/Dart generated files
+.dart_tool/
+.packages
+.pub-cache/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# Trained model artifacts are supplied by the project owner
+backend/models/*.pt
+backend/models/*.pth
+backend/models/*.onnx
+
+# Keep dataset instructions, but do not commit bulk/private training data
+backend/datasets/**
+!backend/datasets/README.md
+!backend/datasets/.gitkeep
+
+# Editor/OS noise
+.DS_Store
+Thumbs.db
+.vscode/*.log
