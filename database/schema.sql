@@ -83,7 +83,7 @@ INSERT INTO delicacies
 
 ('Kinilaw na Isda',
  'Traditional Filipino dish of fresh raw fish or seafood cured in vinegar, usually with aromatics and souring ingredients. The word comes from the Visayan term kilaw, meaning "to be eaten raw".',
- ARRAY['Fresh raw fish (tanigi, tuna)','Coconut vinegar (sukang tuba)','Ginger','Red/purple onion','Chili','Calamansi','Salt','Black pepper'],
+ ARRAY['Fresh raw fish (tanigi, tuna)','Coconut vinegar (sukang tuba)','Ginger','Red/purple onion','Chili','Calamansi','Citrus micrantha (Biasong)','Cucumber','Salt','Black pepper'],
  'If you have fish allergies avoid eating kinilaw unless its safety has been confirmed. Some versions may contain other seafood such as shellfish or mollusks, while sauces and seasonings can introduce additional allergens such as soy or additional fish. Because kinilaw is made from raw or minimally cured seafood, freshness, proper handling, and preparation are also important for food safety. Always verify the ingredients and preparation method of Kinilaw.',
  ARRAY['https://www.untourism.int/kinilaw-margarita-fores',
        'https://sites.google.com/manila.uphsl.edu.ph/pinoyfoodhub/region-xiii?pli=1&authuser=0']);

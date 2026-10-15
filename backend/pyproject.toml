@@ -1,0 +1,31 @@
+[project]
+name = "mindfood-caraga-api"
+version = "0.1.0"
+description = "FastAPI prototype for MindFood Caraga"
+requires-python = ">=3.11"
+dependencies = [
+  "asyncpg>=0.30,<1.0",
+  "fastapi>=0.115,<1.0",
+  "Pillow>=11.0,<13.0",
+  "python-dotenv>=1.0,<2.0",
+  "python-multipart>=0.0.20,<1.0",
+  "uvicorn[standard]>=0.34,<1.0",
+]
+
+[dependency-groups]
+dev = [
+  "httpx>=0.27,<1.0",
+  "pytest>=8.3,<9.0",
+  "ruff>=0.9,<1.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
