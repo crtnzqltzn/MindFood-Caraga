@@ -101,17 +101,25 @@ Open VS Code and open your project terminal (ensure you are in the main project 
 
 Copy and paste this first command, press Enter, and type your PostgreSQL password when asked. This creates the blank tables:
 "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -p 5432 -U postgres -d mindfood -v ON_ERROR_STOP=1 -f database/migrations/001_initial_schema.sql
+or
+& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -p 5432 -U postgres -d mindfood -v ON_ERROR_STOP=1 -f database/migrations/001_initial_schema.sql   
 
 Copy and paste this second command, press Enter, and type your password again. This loads the 5 food delicacies (like Kinilaw na Isda and Palagsing) and their allergen data into those tables:
 "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -p 5432 -U postgres -d mindfood -v ON_ERROR_STOP=1 -f database/data/001_seed_delicacies.sql
+or
+& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -p 5432 -U postgres -d mindfood -v ON_ERROR_STOP=1 -f database/data/001_seed_delicacies.sql
 
 To make sure everything loaded correctly, copy and paste these verification commands into your terminal:
 
 Check 1: To confirm the 5 delicacy names were successfully saved, run this:
 "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -p 5432 -U postgres -d mindfood -c "SELECT name FROM delicacies ORDER BY name;"
+or
+& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -p 5432 -U postgres -d mindfood -c "SELECT name FROM delicacies ORDER BY name;"
 
 Check 2: To see the table linking the foods to their allergens (like Shellfish, Peanuts, Milk, Fish, and Soy), run this:
 "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -p 5432 -U postgres -d mindfood -c "SELECT d.name, a.name AS allergen, da.presence, da.notes FROM delicacy_allergens da JOIN delicacies d ON d.id = da.delicacy_id JOIN allergens a ON a.id = da.allergen_id ORDER BY d.name, a.name;"
+or
+& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -p 5432 -U postgres -d mindfood -c "SELECT d.name, a.name AS allergen, da.presence, da.notes FROM delicacy_allergens da JOIN delicacies d ON d.id = da.delicacy_id JOIN allergens a ON a.id = da.allergen_id ORDER BY d.name, a.name;"
 
 ## 5. Install backend dependencies and start the API
 
@@ -119,7 +127,7 @@ In VS Code, open a new terminal at the project root. Run:
 
 ```powershell
 cd backend
-uv sync --all-groups
+uv sync --all-groups (if not working try this first before that: $env:Path += ";$env:USERPROFILE\.local\bin")
 uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 if it does not work try this:
