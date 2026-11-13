@@ -1,280 +1,262 @@
-# MindFood Caraga — setup and run guide
+# MindFood Caraga — Windows Setup and Run Guide
 
-This guide walks through setting up the prototype on **Windows**, loading the supplied delicacy data into PostgreSQL, running the Python API and Flutter interface, and installing a debug Android app on a phone. It assumes you have downloaded and extracted the `MindFood_Caraga` folder.
+This guide explains how to configure and run MindFood Caraga on Windows using Flutter/Dart, FastAPI/Python, PostgreSQL, and the included trained EfficientNet-B0 image classifier.
 
-## Before you begin: what works and what is still a prototype
+The classifier recognizes three delicacies: **Bunta'a**, **Kinilaw na Isda**, and **Sayongsong**. A complete result is shown only when the model's score reaches the configured minimum and PostgreSQL contains the matching delicacy record. Model scores are not calibrated probabilities. Ingredient and allergen records are informational; confirm ingredients and possible cross-contact with the food preparer.
 
-The five delicacy records and the allergen links supplied for this project are included in `database/data/001_seed_delicacies.sql`. The searchable directory and delicacy details can use those PostgreSQL records once you load them.
-
-**Photo classification is not operational yet.** The trained CNN weights (`.pt`), exact class-index mapping, and model-specific inference adapter have not been supplied/connected. Uploading a photo will therefore return `MODEL_NOT_CONFIGURED`; the app must not guess a delicacy. Allergy and caution text is informational only, may not cover every vendor or preparation, and is not a guarantee of safety. Confirm ingredients and preparation with the vendor.
+The project ZIP contains the trained model, its label map, and the separate training code and outputs under `backend/ml`. It does not contain training photos or local database credentials. For training instructions, see [`backend/ml/README.md`](backend/ml/README.md).
 
 ## 1. Extract the project and open it in VS Code
 
-1. Extract the downloaded ZIP.
-2. For Flutter development, put the folder in a normal local development directory such as `C:\dev\MindFood_Caraga`, rather than a OneDrive-synced folder. Sync/antivirus locks can sometimes prevent Flutter from replacing generated files under `build`.
-3. Open Visual Studio Code.
-4. Choose **File → Open Folder…** and select the extracted **`MindFood_Caraga`** folder. Select the project root, not just `frontend` or `backend`.
-5. If VS Code recommends extensions, install the listed Flutter/Dart and Python extensions. You can also open `Extensions` and search for **Flutter** and **Python**.
-6. Open **Terminal → New Terminal**. Commands below use PowerShell, which is the usual VS Code terminal on Windows. Open separate terminals when a step says “another terminal”; leave server terminals running.
+1. Extract the downloaded `MindFood_Caraga_Phase5` ZIP.
+2. For Flutter development, use a local folder such as `C:\dev\MindFood_Caraga_Phase5`, rather than a OneDrive-synced directory. Sync and antivirus locks can prevent Flutter from replacing generated build files.
+3. Open Visual Studio Code. Choose **File → Open Folder…** and select the extracted `MindFood_Caraga_Phase5` folder, not just `frontend` or `backend`.
+4. If VS Code recommends extensions, install the Flutter/Dart and Python extensions.
+5. Choose **Terminal → New Terminal**. Commands below use PowerShell. Start separate terminals when instructed and leave server terminals open.
 
-Project outline:
+Project folders:
 
 ```text
-MindFood_Caraga/
-├── frontend/       Flutter/Dart app (Web, Android, iOS source)
-├── backend/        Python/FastAPI API
-├── database/       PostgreSQL schema and supplied seed records
-├── .env.example    safe settings template; copy to your private .env
-└── .vscode/        suggested extensions and launch profiles
+MindFood_Caraga_Phase5/
+├── frontend/       Flutter/Dart web and mobile app
+├── backend/        FastAPI service and integrated model adapter
+├── backend/models/ trained EfficientNet-B0 checkpoint and class-label map
+├── database/       PostgreSQL schema and the three supplied food records
+├── backend/ml/    separate PyTorch training code, split checker, and metrics
+├── .env.example    safe local settings template
+└── README.md       this setup guide
 ```
+
+The training workspace is optional for running the application. Its Python environment and files are separate from the FastAPI backend; no dataset images are included.
 
 ## 2. Install and verify the required tools
 
-Install these before running the commands below:
+Install these before running the project:
 
-- **Git** — [git-scm.com/download/win](https://git-scm.com/download/win)
-- **Python 3.11 or newer** — [python.org/downloads/windows](https://www.python.org/downloads/windows/). In the installer, enable the option to add Python to PATH.
+- **Python 3.11 or newer** — [python.org/downloads/windows](https://www.python.org/downloads/windows/). Python 3.13 is supported by current PyTorch/TorchVision releases.
 - **uv** — install using the Windows instructions at [docs.astral.sh/uv](https://docs.astral.sh/uv/getting-started/installation/).
-- **Flutter SDK (stable)** — follow the Windows installation steps at [docs.flutter.dev/get-started/install/windows](https://docs.flutter.dev/get-started/install/windows). Add the Flutter `bin` folder to your Windows PATH, then close and reopen VS Code so it sees the updated PATH.
+- **Flutter SDK 3.47.0 or newer (Dart 3.13 or newer)** — follow [Flutter's Windows setup guide](https://docs.flutter.dev/get-started/install/windows). Add Flutter's `bin` folder to the Windows PATH, then close and reopen VS Code.
+- **PostgreSQL 18** (or another supported local PostgreSQL version) — install from [postgresql.org/download/windows](https://www.postgresql.org/download/windows/). Remember the password for the `postgres` account.
 - **Visual Studio Code** — [code.visualstudio.com](https://code.visualstudio.com/).
-- **PostgreSQL** (needed for actual directory/search data) — install for Windows from [postgresql.org/download/windows](https://www.postgresql.org/download/windows/). Remember the password you set for the PostgreSQL `postgres` account.
-- **Android Studio and Android SDK** (only needed to build an Android APK) — install Android Studio from [developer.android.com/studio](https://developer.android.com/studio). In its SDK Manager, install Android SDK Platform-Tools and an Android SDK platform. Flutter may also request a particular Android SDK/NDK version during the first build; allow it to download the requested components.
+- **Android Studio and Android SDK** only if you intend to build/install an Android APK — [developer.android.com/studio](https://developer.android.com/studio).
 
-Open a new VS Code terminal and verify the command-line tools:
+Open a new VS Code terminal and check the tools:
 
 ```powershell
-git --version
 python --version
 uv --version
 flutter --version
 flutter doctor -v
 ```
 
-If `flutter` is not recognized, Flutter's `bin` directory is not on PATH (or VS Code has not been restarted since PATH changed). If `flutter doctor -v` reports Android toolchain problems, open Android Studio, finish its first-run SDK setup, then run:
+If a command is not recognized, install that tool or add its installation folder to PATH, then close and reopen VS Code. Android Studio is not required to run the web app. To prepare an Android build, install Android SDK Platform-Tools and an SDK platform through Android Studio's SDK Manager, then run `flutter doctor --android-licenses` and accept the license prompts.
 
-```powershell
-flutter doctor --android-licenses
-flutter doctor -v
-```
+## 3. Create the local `.env` file
 
-Accept the Android SDK license prompts. You can still run the Web app without Android Studio; Android Studio is required for building an APK.
-
-## 3. Create your private local settings file
-
-In the VS Code terminal, make sure the current directory is the project root (`MindFood_Caraga`), then copy the example settings:
+From the project root (`MindFood_Caraga_Phase5`), copy the example settings:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Open `.env` in VS Code. This file is local and ignored by Git; **do not share or commit it**. At first, you can leave `DATABASE_URL=` blank. The API will start without a database, but the directory will not return database records.
+Open `.env` in VS Code. Replace `YOUR_POSTGRES_PASSWORD` in `DATABASE_URL` with the password for your local PostgreSQL `postgres` account. Keep `.env` private; it is ignored by Git and should not be sent to others.
 
-To use a local PostgreSQL database, you will add a connection string in Step 4. Keep the current CORS default for computer-only development. For phone-browser access, Step 7 explains the additional origin you need.
+The model paths in the example file already point to the included model and label map. Keep the other defaults unless you have a reason to change them. `MODEL_CONFIDENCE_THRESHOLD=0.70` is the minimum softmax match score; it is not a calibrated probability.
 
-## 4. Create the PostgreSQL database and load the supplied data
+## 4. Create the PostgreSQL database and load the records
 
-Do this if you want the **Caraga Delicacies** directory and detail pages to show the five provided records. The trained image classifier is separate and remains unconfigured.
+PostgreSQL is required for the directory, food details, and complete classification results. If you already created the tables for an earlier MindFood setup, do not run the schema migration a second time; proceed to the repeatable seed command below.
 
-### 4.1 Create an empty database
+### 4.1 Create the empty database
 
-Open your Windows Start menu, search for SQL Shell (psql), and open it.
-Press Enter 3 times on your keyboard to accept the default settings for Server, Database, Port, and Username.
+Open **SQL Shell (psql)** from the Windows Start menu. Press Enter to accept the default server, database, port, and username, then enter the password you chose when installing PostgreSQL. The password will not appear as you type; that is normal.
 
-When it asks for your Password, type the password you created when you installed PostgreSQL and press Enter. (Note: The screen won't show the letters as you type, this is normal!)
+At the `postgres=#` prompt, run:
 
-Once you see postgres=#, copy and paste this command and press Enter:
+```sql
 CREATE DATABASE mindfood;
-
-Type \q and press Enter to close the program. You are done with the database setup!
-
-### 4.2 Set the API's database connection
-
-Open the project's `.env` file and set `DATABASE_URL`. Replace `YOUR_POSTGRES_PASSWORD` with your actual local PostgreSQL password:
-
-```env
-DATABASE_URL=postgresql://postgres:admin@localhost:5432/mindfood
 ```
 
-### 4.3 Apply the schema, then the records
+If PostgreSQL says the database already exists, do not create another one. Type `\q` to close SQL Shell.
 
-Open VS Code and open your project terminal (ensure you are in the main project folder).
+### 4.2 Apply the schema and seed records
 
-Copy and paste this first command, press Enter, and type your PostgreSQL password when asked. This creates the blank tables:
-"C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -p 5432 -U postgres -d mindfood -v ON_ERROR_STOP=1 -f database/migrations/001_initial_schema.sql
-or
-& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -p 5432 -U postgres -d mindfood -v ON_ERROR_STOP=1 -f database/migrations/001_initial_schema.sql   
+Open a VS Code terminal at the project root. The commands below assume PostgreSQL 18 is installed in its default folder. If your installed version or location differs, update the path to `psql.exe`.
 
-Copy and paste this second command, press Enter, and type your password again. This loads the 5 food delicacies (like Kinilaw na Isda and Palagsing) and their allergen data into those tables:
-"C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -p 5432 -U postgres -d mindfood -v ON_ERROR_STOP=1 -f database/data/001_seed_delicacies.sql
-or
-& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -p 5432 -U postgres -d mindfood -v ON_ERROR_STOP=1 -f database/data/001_seed_delicacies.sql
-
-To make sure everything loaded correctly, copy and paste these verification commands into your terminal:
-
-Check 1: To confirm the 5 delicacy names were successfully saved, run this:
-"C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -p 5432 -U postgres -d mindfood -c "SELECT name FROM delicacies ORDER BY name;"
-or
-& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -p 5432 -U postgres -d mindfood -c "SELECT name FROM delicacies ORDER BY name;"
-
-Check 2: To see the table linking the foods to their allergens (like Shellfish, Peanuts, Milk, Fish, and Soy), run this:
-"C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -p 5432 -U postgres -d mindfood -c "SELECT d.name, a.name AS allergen, da.presence, da.notes FROM delicacy_allergens da JOIN delicacies d ON d.id = da.delicacy_id JOIN allergens a ON a.id = da.allergen_id ORDER BY d.name, a.name;"
-or
-& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -p 5432 -U postgres -d mindfood -c "SELECT d.name, a.name AS allergen, da.presence, da.notes FROM delicacy_allergens da JOIN delicacies d ON d.id = da.delicacy_id JOIN allergens a ON a.id = da.allergen_id ORDER BY d.name, a.name;"
-
-## 5. Install backend dependencies and start the API
-
-In VS Code, open a new terminal at the project root. Run:
+Run the schema command first. When prompted, enter your PostgreSQL password:
 
 ```powershell
-cd backend
-uv sync --all-groups (if not working try this first before that: $env:Path += ";$env:USERPROFILE\.local\bin")
-uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-
-if it does not work try this:
-uv run uvicorn app.main:app --reload --reload-dir app --host 127.0.0.1 --port 8000
+& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -p 5432 -U postgres -d mindfood -v ON_ERROR_STOP=1 -f database/migrations/001_initial_schema.sql
 ```
 
-Wait until Uvicorn reports that it is running. Leave this terminal open while using the app. Check these addresses in your computer browser:
+After it succeeds, load the supplied records and allergen links:
 
-- API health: `http://127.0.0.1:8000/health`
-- Interactive API documentation: `http://127.0.0.1:8000/docs`
+```powershell
+& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -p 5432 -U postgres -d mindfood -v ON_ERROR_STOP=1 -f database/data/001_seed_delicacies.sql
+```
 
-If you set `DATABASE_URL` and loaded the schema/data, the health response should report database readiness and directory data can be queried. Otherwise, a database-not-configured or unavailable status is expected. If you change `.env`, stop the API with **Ctrl+C** and start it again so it reloads the settings.
+The current application scope contains exactly these three delicacies: Bunta'a, Kinilaw na Isda, and Sayongsong. If an older database contains Binaga or Palagsing rows, the API will not return them in search or classification details.
 
-## 6. Run the Flutter app in Chrome on your computer
+### 4.3 Verify the records
+
+Run this from the project root:
+
+```powershell
+& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -p 5432 -U postgres -d mindfood -c "SELECT name FROM delicacies ORDER BY name;"
+```
+
+The results should include the three current scope names. To verify the recorded allergen associations:
+
+```powershell
+& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -p 5432 -U postgres -d mindfood -c "SELECT d.name, a.name AS allergen, da.presence, da.notes FROM delicacy_allergens da JOIN delicacies d ON d.id = da.delicacy_id JOIN allergens a ON a.id = da.allergen_id ORDER BY d.name, a.name;"
+```
+
+If PowerShell reports that `psql.exe` cannot be found, check the PostgreSQL installation folder and replace only the path portion of the commands.
+
+## 5. Install and start the FastAPI backend
+
+Open a new VS Code terminal at the project root and run:
+
+```powershell
+Set-Location backend
+uv sync --all-groups
+uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+The first `uv sync` downloads the backend packages, including PyTorch and TorchVision, so it needs an internet connection and may take a few minutes. It does not download or need the training photos; inference uses the model files already in `backend/models/`.
+
+Leave this terminal open. In a browser, visit:
+
+- `http://127.0.0.1:8000/health` — service, database, and model readiness.
+- `http://127.0.0.1:8000/docs` — interactive API documentation.
+- `http://127.0.0.1:8000/scope` — the three supported delicacy names.
+
+When the model files and PyTorch runtime load successfully, `model_configured` should be `true` and `model_state` should be `MODEL_READY`. After the database is reachable, `database_configured` should also be `true`, and `classification_ready` should become `true`. The API can report the model ready while the database is unavailable, but it will not return an unverified complete food result.
+
+The backend automatically uses CUDA when its PyTorch runtime detects a compatible NVIDIA GPU. Otherwise, it runs on CPU. CPU inference is supported; a CUDA GPU is optional and does not affect model compatibility.
+
+To check the device visible to the backend environment, run this from the `backend` folder after `uv sync`:
+
+```powershell
+uv run python -c "import torch; print('CUDA available:', torch.cuda.is_available()); print('Device:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU')"
+```
+
+The ML-training folder has its own Python environment; installing CUDA-enabled PyTorch there does not automatically change the backend environment.
+
+## 6. Run the Flutter web app on the computer
 
 Open a **second** VS Code terminal. From the project root, run:
 
 ```powershell
-cd frontend
-flutter clean
-rmdir /s /q build
+Set-Location frontend
 flutter pub get
 flutter run -d chrome --web-port=3000 --dart-define=API_BASE_URL=http://127.0.0.1:8000
 ```
 
-Flutter opens Chrome on your computer. Keep both terminals running. Stop the Flutter session with **Ctrl+C** when finished. The Flutter browser app calls the API on your computer at `127.0.0.1:8000`.
+Keep both the backend and Flutter terminals running. Flutter opens Chrome. Stop a running process by pressing **Ctrl+C in that terminal**; closing Chrome by itself does not stop the backend.
 
-If Flutter reports it cannot delete files under `frontend\build`, stop any other Flutter run, close its Chrome window, run `flutter clean` from `frontend`, then run `flutter pub get` and retry. If the project is in OneDrive and the error returns, move/extract it to a local folder such as `C:\dev\MindFood_Caraga`.
+If Flutter reports that it cannot delete files under `frontend\build`, first stop other Flutter runs and close their Chrome windows, then run `flutter clean` from `frontend`, `flutter pub get`, and retry. If the problem continues in a OneDrive-synced folder, move the project to a local folder such as `C:\dev\MindFood_Caraga_Phase5`. Do not delete the Android SDK or NDK unless Flutter's error names one exact version directory.
 
-## 7. Open the Web app in your phone's browser (same Wi-Fi)
+## 7. Open the web app on a phone over the same Wi-Fi
 
-This option needs no app installation. The phone and computer must be on the same Wi-Fi, and Windows Firewall must allow the backend and Flutter development server on a **Private** network.
+No app needs to be installed on the phone for this option. Both devices must be on the same Wi-Fi network.
 
-1. On the computer, run `ipconfig` and find the Wi-Fi adapter's IPv4 address (for example, `192.168.1.9`). Use your current address; it may change when you reconnect to Wi-Fi.
-2. Edit `.env` and add your computer's address to `CORS_ORIGINS`. Keep the existing entries and append the phone-browser origin. For example:
+1. On the computer, run `ipconfig` and note the Wi-Fi adapter's IPv4 address, for example `192.168.1.9`. Use your current address; it can change.
+2. In `.env`, add the phone's web origin to `CORS_ORIGINS`, keeping the existing entries. Example:
 
    ```env
    CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:3000,http://localhost:5000,http://127.0.0.1:5000,http://192.168.1.9:3000
    ```
 
-3. Stop the API with **Ctrl+C**, then restart it so the new CORS setting is read. This time bind the server to the local network interface:
+3. Stop the backend with **Ctrl+C** and restart it from the `backend` folder so it reads the updated `.env`:
 
    ```powershell
-   cd backend
    uv run uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
    ```
 
-4. In another terminal, run Flutter's Web server with the same computer IP in the API URL:
+4. In a second terminal, start Flutter's web server. Replace the sample IP with your computer's current IPv4 address:
 
    ```powershell
-   cd frontend
+   Set-Location frontend
    flutter run -d web-server --web-hostname 0.0.0.0 --web-port 3000 --dart-define=API_BASE_URL=http://192.168.1.9:8000
    ```
 
-5. On the phone, open `http://192.168.1.9:3000` in Chrome or Safari. Replace `192.168.1.9` in both commands and the URL with the IPv4 address you found in Step 1.
+5. On the phone, open `http://192.168.1.9:3000` in Chrome or Safari.
 
-If the page does not open, verify both devices are on the same Wi-Fi, allow ports `3000` and `8000` on Windows Firewall for Private networks, and check whether your router has client/AP isolation enabled. If the page opens but API requests fail, recheck the `CORS_ORIGINS` entry and confirm the backend is running with `--host 0.0.0.0`.
+If the page does not open, confirm both devices are on the same Wi-Fi and permit ports 3000 and 8000 through Windows Firewall for **Private** networks. If the page opens but requests fail, check the CORS origin and make sure the backend uses `--host 0.0.0.0`. Do not expose this development server to the public internet.
 
-## 8. Install and open the app on an Android phone
+## 8. Install a debug Android app on a phone
 
-This produces a debug APK you can install as an app. You do **not** install Flutter on the phone. You need Android Studio/SDK on the computer to build it, and the phone must be able to reach the computer's API over Wi-Fi.
+This creates a debug APK that you can install as an app. Flutter is not required on the phone. Android Studio/SDK is required on the computer, and the phone must be able to reach the computer's backend over Wi-Fi.
 
-1. Keep the phone and computer on the same Wi-Fi. Find the computer's current IPv4 address using `ipconfig` (the previous example address was `192.168.1.9`).
-2. In a VS Code terminal at the project root, start the backend with network access:
+1. Keep the phone and computer on the same Wi-Fi and note the computer's current IPv4 address with `ipconfig`.
+2. Start the backend from a terminal in `backend`:
 
    ```powershell
-   cd backend
    uv run uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-
-   if it does not work try this:
-   uv run uvicorn app.main:app --reload --reload-dir app --host 0.0.0.0 --port 8000
    ```
 
-3. Open another terminal and build the debug APK. Change the example IP to the computer's current address:
+3. In another terminal, build the APK. Replace the sample IP with the computer's address:
 
    ```powershell
-   cd frontend
+   Set-Location frontend
    flutter pub get
-   flutter build apk --debug --dart-define=API_BASE_URL=http://192.168.1.9:8000
+   flutter build apk --debug --dart-define=API_BASE_URL=http://192.168.1.10:8000
    ```
 
-4. Find the APK at:
+4. The APK will be at `frontend\build\app\outputs\flutter-apk\app-debug.apk`. Transfer it to the phone using a method you trust, tap the file, and follow Android's installation prompts.
+5. Keep the backend running. If the app cannot connect, check that the IP is current and allow port 8000 through Windows Firewall on the Private network.
 
-   ```text
-   frontend\build\app\outputs\flutter-apk\app-debug.apk
-   ```
+The Android debug build permits local HTTP for development. A production deployment should use HTTPS and a separately configured production server.
 
-5. Transfer that APK to your Android phone (for example, with a USB cable or a file-sharing method you trust). On the phone, tap the APK and follow Android's prompts to install it. Android may ask you to allow installs from the app you used to open the APK; permit that only for a file you built/trust.
-6. Open **MindFood Caraga** from the phone's app list. Keep the API terminal running. If Android cannot connect, allow port `8000` through Windows Firewall on the Private network and verify the IP is still correct.
-
-The Android app calls the API directly; browser CORS settings are not used for this native app. The included Android **debug** configuration permits local HTTP for development. Do not expose this development API to the public Internet. A production app/API should use HTTPS and a separately configured production deployment.
-
-### Android emulator instead of a physical phone
-
-Start the backend on the computer. In an Android emulator, the computer is reachable at `10.0.2.2`, so run:
+For an Android emulator, the computer is usually reachable at `10.0.2.2`. For example:
 
 ```powershell
-cd frontend
+Set-Location frontend
 flutter run -d emulator-5554 --dart-define=API_BASE_URL=http://10.0.2.2:8000
 ```
 
 Replace `emulator-5554` with the device ID shown by `flutter devices`.
 
-### If the Android build fails on NDK download
+If Flutter reports a malformed NDK download, close the build and delete only the exact NDK version folder named in the error under `%LOCALAPPDATA%\Android\sdk\ndk\`. Retry so Gradle can download that version again; do not delete the entire Android SDK.
 
-If Flutter reports a malformed/incomplete Android NDK download, close the build and delete only the exact NDK version directory named in Flutter's error message under `%LOCALAPPDATA%\Android\sdk\ndk\`. Retry the build so Gradle can download that version again. Do not delete the entire Android SDK. If it fails again, keep the first error lines above `Gradle task assembleDebug failed` for diagnosis.
+## 9. How image results work
 
-## 9. Add your trained model and training files later
+- The backend accepts JPG/JPEG, PNG, and WebP images up to 5 MB and applies the EfficientNet-B0 ImageNet preprocessing used during training.
+- The model's verified class-index map is `backend/models/class_labels.json`: `0 = Bunta'a`, `1 = Kinilaw na Isda`, and `2 = Sayongsong`.
+- The default minimum match score is 0.70. A result below the threshold is returned as “not found”; it does not display delicacy details.
+- At or above the threshold, the backend looks up the exact class name in the supported PostgreSQL records. Ingredients, allergens, caution text, and source references come from that record, not from the classifier.
+- The image is processed in memory and is not saved by the classification route.
+- A high test-set score is not a guarantee for every camera, vendor, serving, or background. The submitted training/evaluation package reports 99.26% accuracy and macro F1 on 135 held-out test images; those image files were not included with this application ZIP, so the metrics were not independently recalculated here.
+- Allergen information is not a guarantee of safety. Ask the vendor about ingredients, substitutions, and cross-contact.
 
-The current photo classifier is an explicit placeholder. When the trained model is ready:
-
-1. Put the approved weights in `backend/models/` (for example, `your_model.pt`). The repository ignores large model files by default.
-2. Provide `backend/models/class_labels.json` with the exact index-to-label mapping used in training. Do not infer class order from the five names.
-3. Implement the model-specific loader, preprocessing, and inference adapter in `backend/app/services/classifier.py` for the actual model architecture.
-4. Confirm each returned class name exactly matches a `delicacies.name` record before the API returns a complete found result.
-5. Set `MODEL_PATH`, `MODEL_LABELS_PATH`, and `MODEL_CONFIDENCE_THRESHOLD` in `.env` according to the evaluated model. Restart the backend and test its readiness/results.
-6. Put separate training files under `backend/datasets/` only after confirming their source, ownership, licensing, and privacy requirements. Bulk data and model weights are not added to Git by default.
+The separate training workspace in `backend/ml` is not required to run the app. Keep it separate if you retrain; after replacing model files, verify the class order, preprocessing, and checkpoint format together.
 
 ## 10. Run the automated checks
 
-Open separate terminals from the project root.
-
-Backend tests and style check:
+From a terminal in `backend`:
 
 ```powershell
-cd backend
 uv run pytest -q
 uv run ruff check app tests
 ```
 
-Flutter static analysis and widget tests:
+From a separate terminal in `frontend`:
 
 ```powershell
-cd frontend
 flutter analyze
 flutter test
 ```
 
-A successful `flutter analyze` reports no issues; a successful `flutter test` reports that all tests passed.
+The backend tests cover model loading/inference, image validation, readiness, database-gated results, exact-scope records, and low-score responses. The Flutter tests cover the responsive user interface and its existing photo-selection flow.
 
 ## API routes
 
-- `GET /health` — API, database, and model readiness details.
-- `GET /scope` — the five in-scope class labels (not a claim that a model is connected).
-- `GET /delicacies?search=<name>` — search database records by name.
-- `GET /delicacies/{id}` — one database record with its allergen links.
-- `POST /classify` — upload a photo as multipart field `file`; validation works, but inference reports model-not-configured until the model adapter and weights are connected.
-- `GET /docs` — interactive local API documentation.
+- `GET /health` — API, database, and classifier readiness.
+- `GET /scope` — the exact three supported class names.
+- `GET /delicacies?search=<name>` — search the three supported PostgreSQL records.
+- `GET /delicacies/{id}` — one supported database record and its allergen links.
+- `POST /classify` — multipart field `file`; returns a database-backed `found` response, a threshold-related `not_found` response, or an actionable service error.
+- `GET /docs` — interactive API documentation.
 
-No login is required. The app is a prototype; neither its data nor its messages are medical advice or a food-safety guarantee.
+No account is required. The classifier and food records are informational and are not medical advice or a food-safety guarantee.
