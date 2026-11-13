@@ -36,7 +36,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(
     title="MindFood Caraga API",
-    description="Prototype API for Caraga delicacy classification and allergen-aware details.",
+    description="Caraga delicacy image classification and allergen-aware food records.",
     version="0.1.0",
     lifespan=lifespan,
 )
@@ -76,11 +76,11 @@ else:
             '<body style="font-family:system-ui;max-width:720px;margin:12vh auto;'
             'padding:24px;color:#202435">'
             "<h1>MindFood Caraga</h1>"
-            "<p>The FastAPI prototype is running. Build the Flutter web client with "
+            "<p>The MindFood Caraga API is running. Build the Flutter web client with "
             "<code>flutter build web</code> from the frontend folder to show the "
             "full interface here.</p>"
-            "<p>The classification model and PostgreSQL data are not configured yet; "
-            "the API will not invent food facts.</p>"
+            "<p>The Flutter interface is not bundled into this API process yet. "
+            "Check <code>/health</code> for model and database readiness.</p>"
             '<p><a href="/health">Check API health</a> · '
             '<a href="/docs">Open API docs</a></p></body></html>'
         )

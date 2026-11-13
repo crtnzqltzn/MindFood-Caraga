@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
+
+# User dataset files are local and are not part of a source ZIP.
+data/MindFood_CNN_datasets/raw/**/*
+data/MindFood_CNN_datasets/split/**/*
+
+# Keep outputs local; retain only the explanatory file if versioning is used.
+outputs/**/*
+!outputs/README.md
+!outputs/.gitkeep

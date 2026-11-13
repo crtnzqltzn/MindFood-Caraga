@@ -29,13 +29,45 @@ class MindFoodTheme {
       scaffoldBackgroundColor: MindFoodColors.canvas,
       fontFamily: 'Roboto',
       textTheme: const TextTheme(
-        headlineLarge: TextStyle(fontSize: 34, height: 1.15, fontWeight: FontWeight.w800, color: MindFoodColors.ink),
-        headlineMedium: TextStyle(fontSize: 27, height: 1.2, fontWeight: FontWeight.w700, color: MindFoodColors.ink),
-        titleLarge: TextStyle(fontSize: 21, height: 1.25, fontWeight: FontWeight.w700, color: MindFoodColors.ink),
-        titleMedium: TextStyle(fontSize: 16, height: 1.3, fontWeight: FontWeight.w700, color: MindFoodColors.ink),
-        bodyLarge: TextStyle(fontSize: 16, height: 1.55, color: MindFoodColors.ink),
-        bodyMedium: TextStyle(fontSize: 14, height: 1.5, color: MindFoodColors.ink),
-        bodySmall: TextStyle(fontSize: 12, height: 1.45, color: MindFoodColors.muted),
+        headlineLarge: TextStyle(
+          fontSize: 34,
+          height: 1.15,
+          fontWeight: FontWeight.w800,
+          color: MindFoodColors.ink,
+        ),
+        headlineMedium: TextStyle(
+          fontSize: 27,
+          height: 1.2,
+          fontWeight: FontWeight.w700,
+          color: MindFoodColors.ink,
+        ),
+        titleLarge: TextStyle(
+          fontSize: 21,
+          height: 1.25,
+          fontWeight: FontWeight.w700,
+          color: MindFoodColors.ink,
+        ),
+        titleMedium: TextStyle(
+          fontSize: 16,
+          height: 1.3,
+          fontWeight: FontWeight.w700,
+          color: MindFoodColors.ink,
+        ),
+        bodyLarge: TextStyle(
+          fontSize: 16,
+          height: 1.55,
+          color: MindFoodColors.ink,
+        ),
+        bodyMedium: TextStyle(
+          fontSize: 14,
+          height: 1.5,
+          color: MindFoodColors.ink,
+        ),
+        bodySmall: TextStyle(
+          fontSize: 12,
+          height: 1.45,
+          color: MindFoodColors.muted,
+        ),
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.white,
@@ -47,7 +79,10 @@ class MindFoodTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(color: MindFoodColors.border),
@@ -65,7 +100,9 @@ class MindFoodTheme {
         style: FilledButton.styleFrom(
           minimumSize: const Size(48, 52),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
           textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
         ),
       ),
@@ -73,7 +110,9 @@ class MindFoodTheme {
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(48, 52),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
           side: const BorderSide(color: MindFoodColors.blue, width: 1.2),
           textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
         ),

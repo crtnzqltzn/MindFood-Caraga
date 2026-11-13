@@ -1,10 +1,11 @@
 name: mindfood_caraga
-description: Responsive Flutter prototype for MindFood Caraga.
+description: Responsive Flutter application for MindFood Caraga delicacy classification and allergen awareness.
 publish_to: 'none'
 version: 0.1.0+1
 
 environment:
-  sdk: '>=3.3.0 <4.0.0'
+  sdk: '>=3.13.0 <4.0.0'
+  flutter: '>=3.47.0'
 
 dependencies:
   flutter:
@@ -13,6 +14,7 @@ dependencies:
   http: ^1.2.2
   image_picker: ^1.1.2
   provider: ^6.1.2
+  url_launcher: ^6.3.2
 
 dev_dependencies:
   flutter_test:
@@ -26,3 +28,4 @@ flutter:
     - assets/brand/mindfood_logo_brand.png
     - assets/brand/mindfood_background.png
     - assets/brand/mindfood_background_grid.png
+    - assets/delicacies/

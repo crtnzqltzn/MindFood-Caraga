@@ -20,25 +20,29 @@ class GradientCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-            colors: [MindFoodColors.blue, MindFoodColors.red, MindFoodColors.gold],
-          ),
-          borderRadius: BorderRadius.circular(radius),
-          boxShadow: const [
-            BoxShadow(color: Color(0x0D26334D), blurRadius: 22, offset: Offset(0, 8)),
-          ],
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+        colors: [MindFoodColors.blue, MindFoodColors.red, MindFoodColors.gold],
+      ),
+      borderRadius: BorderRadius.circular(radius),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x0D26334D),
+          blurRadius: 22,
+          offset: Offset(0, 8),
         ),
-        padding: EdgeInsets.all(borderWidth),
-        child: Container(
-          decoration: BoxDecoration(
-            color: background,
-            borderRadius: BorderRadius.circular(radius - borderWidth),
-          ),
-          padding: padding,
-          child: child,
-        ),
-      );
+      ],
+    ),
+    padding: EdgeInsets.all(borderWidth),
+    child: Container(
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(radius - borderWidth),
+      ),
+      padding: padding,
+      child: child,
+    ),
+  );
 }

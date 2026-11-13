@@ -24,33 +24,36 @@ class _PhotoPreviewState extends State<PhotoPreview> {
   @override
   void didUpdateWidget(covariant PhotoPreview oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.file.path != widget.file.path || oldWidget.file.name != widget.file.name) {
+    if (oldWidget.file.path != widget.file.path ||
+        oldWidget.file.name != widget.file.name) {
       _bytes = widget.file.readAsBytes();
     }
   }
 
   @override
   Widget build(BuildContext context) => ClipRRect(
-        borderRadius: BorderRadius.circular(18),
-        child: SizedBox(
-          height: widget.height,
-          width: double.infinity,
-          child: FutureBuilder<Uint8List>(
-            future: _bytes,
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                return const Center(child: Text('The selected photo could not be previewed.'));
-              }
-              if (!snapshot.hasData) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              return Semantics(
-                image: true,
-                label: 'Selected delicacy photo: ${widget.file.name}',
-                child: Image.memory(snapshot.data!, fit: BoxFit.cover),
-              );
-            },
-          ),
-        ),
-      );
+    borderRadius: BorderRadius.circular(18),
+    child: SizedBox(
+      height: widget.height,
+      width: double.infinity,
+      child: FutureBuilder<Uint8List>(
+        future: _bytes,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return const Center(
+              child: Text('The selected photo could not be previewed.'),
+            );
+          }
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return Semantics(
+            image: true,
+            label: 'Selected delicacy photo: ${widget.file.name}',
+            child: Image.memory(snapshot.data!, fit: BoxFit.cover),
+          );
+        },
+      ),
+    ),
+  );
 }

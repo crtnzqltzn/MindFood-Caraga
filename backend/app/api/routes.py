@@ -1,18 +1,22 @@
 from __future__ import annotations
 
 import logging
+import math
 from typing import Any
 
 from fastapi import APIRouter, File, Query, Request, UploadFile
 from fastapi.responses import JSONResponse
 
-from app.core.settings import DATABASE_URL, MAX_UPLOAD_BYTES
+from app.core.scope import SCOPE_LABELS
+from app.core.settings import (
+    DATABASE_URL,
+    MAX_UPLOAD_BYTES,
+    MODEL_CONFIDENCE_THRESHOLD,
+)
 from app.services.image_service import ImageValidationError, validate_image
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
-
-SCOPE_LABELS = ["Binaga", "Bunta'a", "Sayongsong", "Kinilaw na Isda", "Palagsing"]
 
 
 def _error(status_code: int, status: str, code: str, message: str) -> JSONResponse:
@@ -36,7 +40,7 @@ async def health(request: Request) -> dict[str, Any]:
         "model_state": model_status.code,
         "database_configured": catalog.available,
         "database_state": database_state,
-        "classification_ready": False,
+        "classification_ready": bool(model_status.configured and catalog.available),
     }
 
 
@@ -44,8 +48,8 @@ async def health(request: Request) -> dict[str, Any]:
 async def classification_scope() -> dict[str, Any]:
     return {
         "status": "ok",
-        "message": "These are scope labels only; they are not populated food records.",
-        "labels": SCOPE_LABELS,
+        "message": "Photo recognition supports these three Caraga delicacies.",
+        "labels": list(SCOPE_LABELS),
     }
 
 
@@ -59,7 +63,7 @@ async def list_delicacies(
     if not DATABASE_URL:
         return _error(
             503,
-            "database_not_configured",
+            "database_unavailable",
             "DATABASE_NOT_CONFIGURED",
             "PostgreSQL is not configured. No delicacy records are being shown as verified data.",
         )
@@ -89,7 +93,7 @@ async def get_delicacy(request: Request, delicacy_id: int) -> Any:
     if not DATABASE_URL:
         return _error(
             503,
-            "database_not_configured",
+            "database_unavailable",
             "DATABASE_NOT_CONFIGURED",
             "PostgreSQL is not configured. Verified food details are unavailable.",
         )
@@ -147,15 +151,109 @@ async def classify(request: Request, file: UploadFile = File(...)) -> JSONRespon
     await file.close()
 
     try:
-        validate_image(bytes(payload))
+        validated = validate_image(bytes(payload))
     except ImageValidationError as exc:
         return _error(exc.status_code, "error", exc.code, exc.message)
 
     classifier = request.app.state.classifier
-    state = classifier.status
-    return _error(
-        503,
-        "model_not_configured",
-        state.code,
-        state.message + " No food has been identified.",
+    model_status = classifier.status
+    if not model_status.configured:
+        return _error(
+            503,
+            "model_not_configured",
+            model_status.code,
+            model_status.message,
+        )
+
+    catalog = request.app.state.catalog
+    if not catalog.available:
+        if not DATABASE_URL:
+            return _error(
+                503,
+                "service_error",
+                "DATABASE_NOT_CONFIGURED",
+                "The PostgreSQL database is not configured. No food details were returned.",
+            )
+        return _error(
+            503,
+            "service_error",
+            "DATABASE_UNAVAILABLE",
+            "The PostgreSQL service is not available right now. No food details were returned.",
+        )
+
+    try:
+        prediction = await classifier.predict(validated.rgb_image)
+    except Exception as exc:
+        logger.warning("Image inference failed (%s)", type(exc).__name__)
+        return _error(
+            500,
+            "service_error",
+            "INFERENCE_FAILED",
+            "The photo could not be analyzed. Try again with a clear, well-lit photo.",
+        )
+
+    if (
+        prediction.label not in SCOPE_LABELS
+        or not math.isfinite(prediction.confidence)
+        or not 0.0 <= prediction.confidence <= 1.0
+    ):
+        logger.error("Classifier returned an invalid prediction payload")
+        return _error(
+            500,
+            "service_error",
+            "INVALID_MODEL_OUTPUT",
+            "The photo result could not be verified. Please try again.",
+        )
+
+    prediction_payload = {
+        "label": prediction.label,
+        "confidence": prediction.confidence,
+    }
+    if prediction.confidence < MODEL_CONFIDENCE_THRESHOLD:
+        return JSONResponse(
+            status_code=200,
+            content={
+                "status": "not_found",
+                "code": "LOW_MATCH_SCORE",
+                "message": (
+                    "This photo did not reach the minimum match score for a supported "
+                    "Caraga delicacy. Try a clear photo showing one dish."
+                ),
+                "prediction": prediction_payload,
+                "minimum_match_score": MODEL_CONFIDENCE_THRESHOLD,
+            },
+        )
+
+    try:
+        record = await catalog.get_delicacy_by_name(prediction.label)
+    except Exception as exc:
+        logger.warning("Classified delicacy lookup failed (%s)", type(exc).__name__)
+        return _error(
+            503,
+            "service_error",
+            "DATABASE_UNAVAILABLE",
+            "The verified delicacy record could not be loaded. Please retry shortly.",
+        )
+    if record is None:
+        return JSONResponse(
+            status_code=200,
+            content={
+                "status": "not_found",
+                "code": "DELICACY_RECORD_NOT_FOUND",
+                "message": (
+                    "The image label has no matching supported delicacy record in PostgreSQL. "
+                    "No ingredient or allergen details were returned."
+                ),
+                "prediction": prediction_payload,
+            },
+        )
+
+    return JSONResponse(
+        status_code=200,
+        content={
+            "status": "found",
+            "message": f"Matched {record['name']}.",
+            "prediction": prediction_payload,
+            "delicacy": record,
+        },
     )

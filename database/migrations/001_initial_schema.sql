@@ -13,8 +13,6 @@ CREATE TABLE delicacies (
 CREATE TABLE allergens (
     id                  SERIAL PRIMARY KEY,
     name                VARCHAR(100) NOT NULL UNIQUE,
-    description         TEXT,
-    affected_population TEXT
 );
 
 CREATE TABLE delicacy_allergens (

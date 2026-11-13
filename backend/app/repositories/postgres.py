@@ -6,6 +6,8 @@ from typing import Any
 
 import asyncpg
 
+from app.core.scope import SCOPE_LABELS
+
 logger = logging.getLogger(__name__)
 
 _DETAIL_SELECT = """
@@ -67,13 +69,14 @@ class PostgresRepository:
             _DETAIL_SELECT
             + """
 WHERE ($1 = '' OR LOWER(d.name) LIKE '%' || LOWER($1) || '%')
+  AND d.name = ANY($3::text[])
 GROUP BY d.id
 ORDER BY LOWER(d.name)
 LIMIT $2
 """
         )
         async with self._pool.acquire() as connection:
-            rows = await connection.fetch(query, search.strip(), limit)
+            rows = await connection.fetch(query, search.strip(), limit, list(SCOPE_LABELS))
         return [self._serialize(row) for row in rows]
 
     async def get_delicacy(self, delicacy_id: int) -> dict[str, Any] | None:
@@ -83,11 +86,27 @@ LIMIT $2
             _DETAIL_SELECT
             + """
 WHERE d.id = $1
+  AND d.name = ANY($2::text[])
 GROUP BY d.id
 """
         )
         async with self._pool.acquire() as connection:
-            row = await connection.fetchrow(query, delicacy_id)
+            row = await connection.fetchrow(query, delicacy_id, list(SCOPE_LABELS))
+        return self._serialize(row) if row is not None else None
+
+    async def get_delicacy_by_name(self, name: str) -> dict[str, Any] | None:
+        if self._pool is None:
+            raise RuntimeError("database_unavailable")
+        query = (
+            _DETAIL_SELECT
+            + """
+WHERE LOWER(d.name) = LOWER($1)
+  AND d.name = ANY($2::text[])
+GROUP BY d.id
+"""
+        )
+        async with self._pool.acquire() as connection:
+            row = await connection.fetchrow(query, name.strip(), list(SCOPE_LABELS))
         return self._serialize(row) if row is not None else None
 
     def _serialize(self, row: asyncpg.Record) -> dict[str, Any]:

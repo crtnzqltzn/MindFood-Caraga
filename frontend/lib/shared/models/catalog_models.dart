@@ -1,15 +1,19 @@
 class AllergenRecord {
-  const AllergenRecord({required this.name, required this.presence, this.notes});
+  const AllergenRecord({
+    required this.name,
+    required this.presence,
+    this.notes,
+  });
 
   final String name;
   final String presence;
   final String? notes;
 
   factory AllergenRecord.fromJson(Map<String, dynamic> json) => AllergenRecord(
-        name: (json['name'] ?? '').toString(),
-        presence: (json['presence'] ?? '').toString(),
-        notes: json['notes']?.toString(),
-      );
+    name: (json['name'] ?? '').toString(),
+    presence: (json['presence'] ?? '').toString(),
+    notes: json['notes']?.toString(),
+  );
 }
 
 class DelicacyRecord {
@@ -47,9 +51,12 @@ class DelicacyRecord {
       cautionMessage: (json['caution_message'] ?? '').toString(),
       allergens: rawAllergens is List
           ? rawAllergens
-              .whereType<Map>()
-              .map((item) => AllergenRecord.fromJson(Map<String, dynamic>.from(item)))
-              .toList()
+                .whereType<Map>()
+                .map(
+                  (item) =>
+                      AllergenRecord.fromJson(Map<String, dynamic>.from(item)),
+                )
+                .toList()
           : const [],
       imageRef: json['image_ref']?.toString(),
       sourceRefs: rawSources is List

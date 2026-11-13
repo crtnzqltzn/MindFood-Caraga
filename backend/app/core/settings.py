@@ -31,7 +31,7 @@ def _float_from_env(name: str, default: float) -> float:
 
 
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
-MODEL_PATH = _path_from_env("MODEL_PATH", "backend/models/your_model.pt")
+MODEL_PATH = _path_from_env("MODEL_PATH", "backend/models/efficientnet_b0_best.pt")
 MODEL_LABELS_PATH = _path_from_env("MODEL_LABELS_PATH", "backend/models/class_labels.json")
 MAX_UPLOAD_BYTES = max(1, _int_from_env("MAX_UPLOAD_BYTES", 5 * 1024 * 1024))
 MAX_IMAGE_PIXELS = max(1, _int_from_env("MAX_IMAGE_PIXELS", 20_000_000))
