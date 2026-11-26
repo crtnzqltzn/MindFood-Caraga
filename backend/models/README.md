@@ -1,19 +1,18 @@
 # Integrated image-classification model
 
-The Phase 5 backend loads the trained EfficientNet-B0 checkpoint from `efficientnet_b0_best.pt` and its verified class-index map from `class_labels.json`. The runtime checkpoint is stored once, in this directory.
+The Phase 6 backend loads the trained EfficientNet-B0 four-class checkpoint from `efficientnet_b0_best.pt` and its verified class-index map from `class_labels.json`.
 
-The checkpoint was trained with ImageNet-pretrained EfficientNet-B0 weights, a three-output classifier head, frozen feature-extractor weights, and no random data augmentation. Inference applies the matching `EfficientNet_B0_Weights.DEFAULT.transforms()` preprocessing and runs on CUDA when the backend's PyTorch runtime detects a compatible GPU; otherwise it runs on CPU.
+## Model output order
 
-The verified output order is:
+| Index | Model label | Application meaning |
+|---:|---|---|
+| 0 | Bunta'a | Supported Caraga delicacy |
+| 1 | Kinilaw na Isda | Supported Caraga delicacy |
+| 2 | Sayongsong | Supported Caraga delicacy |
+| 3 | Other | No supported delicacy identified |
 
-| Index | Database delicacy name |
-|---:|---|
-| 0 | Bunta'a |
-| 1 | Kinilaw na Isda |
-| 2 | Sayongsong |
+`Other` is a model output, not a PostgreSQL delicacy record. The API returns a plain-language no-match response for it and does not show food, ingredient, or allergen details.
 
-The default minimum match score is `0.70`, configurable with `MODEL_CONFIDENCE_THRESHOLD`. Softmax scores are not calibrated probabilities and do not prove that a photo is one of the supported delicacies. A complete result is returned only when the score meets the configured threshold and an exact supported delicacy record is available from PostgreSQL. Ingredient and allergen information is informational; users should confirm ingredients and cross-contact with the food preparer.
+The checkpoint uses ImageNet-pretrained EfficientNet-B0 weights and the official `EfficientNet_B0_Weights.DEFAULT.transforms()` preprocessing for inference. The backend validates the architecture, label map, class order, preprocessing metadata, and state dictionary before loading the model.
 
-The FastAPI loader uses `torch.load(..., weights_only=True)`, reconstructs the EfficientNet-B0 classifier head, checks checkpoint metadata against the JSON map and supported scope, and strictly loads the state dictionary. Keep the `.pt` file and label map together. Do not substitute weights from another training run without updating and verifying this contract.
-
-Training code and evaluation evidence are included separately under `backend/ml`; the running application uses only the checkpoint and class map in this directory. The submitted metrics report 99.26% accuracy and macro F1 on 135 held-out test images. The test images themselves are not included in the application package, so those metrics were not independently recalculated here.
+The model's scores are softmax scores and are not calibrated probabilities. The test report describes performance on the represented evaluation examples; it does not guarantee rejection of every unfamiliar image.
