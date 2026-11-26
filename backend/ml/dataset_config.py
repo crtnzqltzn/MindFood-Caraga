@@ -9,8 +9,8 @@ RAW_ROOT = DATASET_ROOT / "raw"
 SPLIT_ROOT = DATASET_ROOT / "split"
 OUTPUT_ROOT = ROOT / "outputs"
 
-# Stable label order used by every training and evaluation script.
-CLASS_NAMES = ("Bunta'a", "Kinilaw na Isda", "Sayongsong")
+# Stable output order used by training, evaluation, and the application integration.
+CLASS_NAMES = ("Bunta'a", "Kinilaw na Isda", "Sayongsong", "Other")
 SPLITS = ("train", "val", "test")
 EXPECTED_IMAGES_PER_CLASS = 300
 EXPECTED_SPLIT_COUNTS = {"train": 210, "val": 45, "test": 45}

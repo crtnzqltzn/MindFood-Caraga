@@ -5,6 +5,8 @@ import hashlib
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from PIL import Image
+
 from dataset_config import (
     CLASS_NAMES,
     DATASET_ROOT,
@@ -13,15 +15,15 @@ from dataset_config import (
     IMAGE_EXTENSIONS,
     RAW_ROOT,
     ROOT,
-    SPLIT_ROOT,
     SPLITS,
+    SPLIT_ROOT,
 )
-from PIL import Image
 
 ALIASES = {
     "buntaa": "Bunta'a",
     "kinilawnaisda": "Kinilaw na Isda",
     "sayongsong": "Sayongsong",
+    "other": "Other",
 }
 
 
@@ -38,11 +40,7 @@ def hash_file(path: Path) -> str:
 
 
 def image_files(folder: Path) -> list[Path]:
-    return sorted(
-        path
-        for path in folder.rglob("*")
-        if path.is_file() and path.suffix.casefold() in IMAGE_EXTENSIONS
-    )
+    return sorted(path for path in folder.rglob("*") if path.is_file() and path.suffix.casefold() in IMAGE_EXTENSIONS)
 
 
 def class_folders(parent: Path, description: str, errors: list[str]) -> dict[str, Path]:
@@ -109,8 +107,7 @@ def main() -> int:
         raw_hashes[label].update(digest for _, digest in checked)
         if len(checked) != EXPECTED_IMAGES_PER_CLASS:
             errors.append(
-                f"Raw {label}: expected {EXPECTED_IMAGES_PER_CLASS} readable images, "
-                f"found {len(checked)}."
+                f"Raw {label}: expected {EXPECTED_IMAGES_PER_CLASS} readable images, found {len(checked)}."
             )
 
     rows: list[dict[str, str]] = []
@@ -128,9 +125,7 @@ def main() -> int:
             split_counts[split][label] = len(checked)
             expected = EXPECTED_SPLIT_COUNTS[split]
             if len(checked) != expected:
-                errors.append(
-                    f"{split}/{label}: expected {expected} readable images, found {len(checked)}."
-                )
+                errors.append(f"{split}/{label}: expected {expected} readable images, found {len(checked)}.")
             for path, digest in checked:
                 split_hashes[label][digest] += 1
                 location = path.relative_to(DATASET_ROOT).as_posix()
@@ -163,14 +158,10 @@ def main() -> int:
             )
     for digest, locations in duplicate_locations.items():
         if len(locations) > 1:
-            errors.append(
-                f"Byte-identical image appears more than once in the split: {locations[:5]}"
-            )
+            errors.append(f"Byte-identical image appears more than once in the split: {locations[:5]}")
     for group_id, assigned_splits in group_splits.items():
         if len(assigned_splits) > 1:
-            errors.append(
-                f"Group appears in more than one split: {group_id} -> {sorted(assigned_splits)}"
-            )
+            errors.append(f"Group appears in more than one split: {group_id} -> {sorted(assigned_splits)}")
 
     print("Existing manual split counts (no files are moved or reshuffled):")
     print(f"{'Class':<20} {'Train':>8} {'Val':>8} {'Test':>8} {'Raw':>8}")
@@ -179,6 +170,10 @@ def main() -> int:
             f"{label:<20} {split_counts['train'][label]:>8} {split_counts['val'][label]:>8} "
             f"{split_counts['test'][label]:>8} {raw_counts[label]:>8}"
         )
+    print(
+        "Group note: images in named subfolders are grouped together; images directly inside a class folder "
+        "are treated as separate groups by filename stem."
+    )
     if errors:
         print("\nErrors to correct before training:")
         for error in errors:
@@ -190,15 +185,10 @@ def main() -> int:
     with manifest_path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields)
         writer.writeheader()
-        writer.writerows(
-            sorted(rows, key=lambda row: (row["split"], row["class_label"], row["split_path"]))
-        )
-    print("\nManual split passed. No images were changed.")
+        writer.writerows(sorted(rows, key=lambda row: (row["split"], row["class_label"], row["split_path"])))
+    print(f"\nManual split passed. No images were changed.")
     print(f"Manifest created for training and CV: {manifest_path}")
-    print(
-        "The checker finds byte-identical duplicates; it cannot identify visually similar photos, "
-        "so keep your manual visual review."
-    )
+    print("The checker finds byte-identical duplicates; it cannot identify visually similar photos, so keep your manual visual review.")
     return 0
 
 

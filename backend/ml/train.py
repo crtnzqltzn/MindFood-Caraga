@@ -5,23 +5,14 @@ import csv
 import sys
 
 import torch
-from common import (
-    build_model,
-    choose_device,
-    fit_model,
-    load_manifest,
-    make_loader,
-    save_checkpoint,
-    seed_everything,
-)
+
+from common import build_model, choose_device, fit_model, load_manifest, make_loader, save_checkpoint, seed_everything
 from dataset_config import CLASS_NAMES, OUTPUT_ROOT
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="Train a three-class EfficientNet-B0 transfer-learning model."
-    )
-    parser.add_argument("--epochs", type=int, default=30)
+    parser = argparse.ArgumentParser(description="Train a four-class EfficientNet-B0 transfer-learning model.")
+    parser.add_argument("--epochs", type=int, default=60, help="Maximum epochs; early stopping may stop sooner.")
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--patience", type=int, default=4)
     parser.add_argument("--seed", type=int, default=42)
@@ -46,20 +37,17 @@ def main() -> int:
         train_records = [row for row in records if row.split == "train"]
         val_records = [row for row in records if row.split == "val"]
         if not train_records or not val_records:
-            raise ValueError(
-                "Both train and val splits must contain images. "
-                "Run prepare_split.py and check_split.py."
-            )
+            raise ValueError("Both train and val splits must contain images. Run check_split.py first.")
         found_classes = {row.class_name for row in records}
         if found_classes != set(CLASS_NAMES):
             raise ValueError(f"Expected classes {CLASS_NAMES}; found {sorted(found_classes)}")
         print("Class order:")
         for index, name in enumerate(CLASS_NAMES):
             print(f"  {index}: {name}")
-        print("Using ImageNet EfficientNet-B0 preprocessing; random augmentation is disabled.")
+        print("Mild random augmentation is applied to training images only; validation is deterministic.")
         print("Downloading ImageNet weights on the first run requires internet access.")
         model = build_model(pretrained=True)
-        train_loader = make_loader(train_records, args.batch_size, True, device)
+        train_loader = make_loader(train_records, args.batch_size, True, device, augment=True)
         val_loader = make_loader(val_records, args.batch_size, False, device)
         model, history, best_epoch, best_val_loss = fit_model(
             model, train_loader, val_loader, device, args.epochs, args.patience

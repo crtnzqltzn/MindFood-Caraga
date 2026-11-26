@@ -3,17 +3,24 @@ from __future__ import annotations
 import csv
 import json
 import random
-from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Iterable, Sequence
 
 import numpy as np
 import torch
-from dataset_config import CLASS_NAMES, OUTPUT_ROOT, ROOT, SPLIT_ROOT
 from PIL import Image, ImageOps
 from torch import nn
 from torch.utils.data import DataLoader, Dataset
+from torchvision import transforms
 from torchvision.models import EfficientNet_B0_Weights, efficientnet_b0
+
+from dataset_config import CLASS_NAMES, OUTPUT_ROOT, ROOT, SPLIT_ROOT
+
+AUGMENTATION_DESCRIPTION = (
+    "training-only: RandomHorizontalFlip(p=0.5), RandomRotation(degrees=8), "
+    "ColorJitter(brightness=0.1, contrast=0.1)"
+)
 
 
 @dataclass(frozen=True)
@@ -42,9 +49,7 @@ def choose_device() -> torch.device:
 def load_manifest(splits: Iterable[str] | None = None) -> list[ImageRecord]:
     manifest = SPLIT_ROOT / "split_manifest.csv"
     if not manifest.is_file():
-        raise FileNotFoundError(
-            f"Split manifest not found: {manifest}. Run prepare_split.py first."
-        )
+        raise FileNotFoundError(f"Split manifest not found: {manifest}. Run check_split.py first.")
     selected = set(splits) if splits is not None else None
     records: list[ImageRecord] = []
     with manifest.open(newline="", encoding="utf-8-sig") as handle:
@@ -94,9 +99,19 @@ class ImageRecordsDataset(Dataset[tuple[torch.Tensor, int]]):
         return tensor, self.class_to_idx[record.class_name]
 
 
-def image_transform():
+def image_transform(augment: bool = False):
     # Uses the exact resize/crop/normalization expected by ImageNet EfficientNet-B0 weights.
-    return EfficientNet_B0_Weights.DEFAULT.transforms()
+    preprocessing = EfficientNet_B0_Weights.DEFAULT.transforms()
+    if not augment:
+        return preprocessing
+    return transforms.Compose(
+        [
+            transforms.RandomHorizontalFlip(p=0.5),
+            transforms.RandomRotation(degrees=8, fill=(128, 128, 128)),
+            transforms.ColorJitter(brightness=0.1, contrast=0.1),
+            preprocessing,
+        ]
+    )
 
 
 def build_model(pretrained: bool) -> nn.Module:
@@ -114,8 +129,9 @@ def make_loader(
     batch_size: int,
     shuffle: bool,
     device: torch.device,
+    augment: bool = False,
 ) -> DataLoader:
-    dataset = ImageRecordsDataset(records, image_transform())
+    dataset = ImageRecordsDataset(records, image_transform(augment=augment))
     return DataLoader(
         dataset,
         batch_size=batch_size,
@@ -180,23 +196,18 @@ def fit_model(
         history.append({"epoch": epoch, **values})
         print(
             f"Epoch {epoch:02d}/{epochs}: "
-            f"train loss={values['train_loss']:.4f}, "
-            f"train accuracy={values['train_accuracy']:.3f}, "
+            f"train loss={values['train_loss']:.4f}, train accuracy={values['train_accuracy']:.3f}, "
             f"val loss={values['val_loss']:.4f}, val accuracy={values['val_accuracy']:.3f}"
         )
         if values["val_loss"] < best_val_loss:
             best_val_loss = values["val_loss"]
             best_epoch = epoch
             stale_epochs = 0
-            best_state = {
-                key: value.detach().cpu().clone() for key, value in model.state_dict().items()
-            }
+            best_state = {key: value.detach().cpu().clone() for key, value in model.state_dict().items()}
         else:
             stale_epochs += 1
             if stale_epochs >= patience:
-                print(
-                    f"Early stopping after {patience} epochs without validation-loss improvement."
-                )
+                print(f"Early stopping after {patience} epochs without validation-loss improvement.")
                 break
 
     if best_state is None:
@@ -246,23 +257,42 @@ def metrics_from_confusion(matrix: Sequence[Sequence[int]]) -> dict[str, object]
     }
 
 
-def save_checkpoint(
-    path: Path, model: nn.Module, best_epoch: int, best_val_loss: float, seed: int
-) -> None:
+def rejection_rates_from_confusion(matrix: Sequence[Sequence[int]]) -> dict[str, float | int]:
+    """Report Other-to-target false acceptance and target-to-Other false rejection."""
+    other_index = CLASS_NAMES.index("Other")
+    other_support = sum(matrix[other_index])
+    target_support = sum(sum(matrix[index]) for index in range(len(CLASS_NAMES)) if index != other_index)
+    other_predicted_as_target = sum(
+        matrix[other_index][index] for index in range(len(CLASS_NAMES)) if index != other_index
+    )
+    target_predicted_as_other = sum(
+        matrix[index][other_index] for index in range(len(CLASS_NAMES)) if index != other_index
+    )
+    return {
+        "other_test_support": other_support,
+        "target_test_support": target_support,
+        "other_false_acceptance_rate": (
+            other_predicted_as_target / other_support if other_support else 0.0
+        ),
+        "target_false_rejection_rate": (
+            target_predicted_as_other / target_support if target_support else 0.0
+        ),
+    }
+
+
+def save_checkpoint(path: Path, model: nn.Module, best_epoch: int, best_val_loss: float, seed: int) -> None:
     OUTPUT_ROOT.mkdir(parents=True, exist_ok=True)
     index_to_class = {str(index): name for index, name in enumerate(CLASS_NAMES)}
     payload = {
         "format_version": 1,
         "architecture": "efficientnet_b0",
         "pretrained_weights": "EfficientNet_B0_Weights.DEFAULT",
-        "model_state_dict": {
-            key: value.detach().cpu() for key, value in model.state_dict().items()
-        },
+        "model_state_dict": {key: value.detach().cpu() for key, value in model.state_dict().items()},
         "class_names": list(CLASS_NAMES),
         "class_to_idx": {name: index for index, name in enumerate(CLASS_NAMES)},
         "index_to_class": index_to_class,
         "input_preprocessing": "EfficientNet_B0_Weights.DEFAULT.transforms()",
-        "augmentation": "none",
+        "augmentation": AUGMENTATION_DESCRIPTION,
         "best_epoch": best_epoch,
         "best_val_loss": best_val_loss,
         "seed": seed,
@@ -278,13 +308,9 @@ def load_checkpoint(path: Path, device: torch.device) -> tuple[nn.Module, dict[s
     # Checkpoints contain tensors and simple JSON-like metadata only.
     checkpoint = torch.load(path, map_location="cpu", weights_only=True)
     if checkpoint.get("architecture") != "efficientnet_b0":
-        raise ValueError(
-            f"Expected EfficientNet-B0 checkpoint, found {checkpoint.get('architecture')!r}."
-        )
+        raise ValueError(f"Expected EfficientNet-B0 checkpoint, found {checkpoint.get('architecture')!r}.")
     if tuple(checkpoint.get("class_names", ())) != CLASS_NAMES:
-        raise ValueError(
-            f"Checkpoint classes do not match the required order: {checkpoint.get('class_names')}."
-        )
+        raise ValueError(f"Checkpoint classes do not match the required order: {checkpoint.get('class_names')}.")
     model = build_model(pretrained=False)
     model.load_state_dict(checkpoint["model_state_dict"])
     model.to(device).eval()

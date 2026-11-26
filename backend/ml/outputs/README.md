@@ -1,3 +1,3 @@
-# Training outputs
+# Four-class training outputs
 
-The training scripts write the EfficientNet-B0 checkpoint, class labels, training history, cross-validation results, final test metrics, confusion-matrix CSV, and optional PNG here. This integrated Phase 5 package keeps the verified runtime checkpoint only at `backend/models/efficientnet_b0_best.pt` to avoid storing a duplicate; the reports and labels remain here for reference.
+These outputs belong to the EfficientNet-B0 four-class experiment: Bunta'a, Kinilaw na Isda, Sayongsong, and Other. The running API uses the verified checkpoint and label map copied to `backend/models/`.
