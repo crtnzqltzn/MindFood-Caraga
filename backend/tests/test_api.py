@@ -108,11 +108,11 @@ def test_scope_matches_trained_output_order() -> None:
     assert "supports" in response.json()["message"]
 
 
-def test_installed_checkpoint_runs_three_class_inference() -> None:
+def test_installed_checkpoint_runs_four_class_inference() -> None:
     with TestClient(app) as client:
         classifier = client.app.state.classifier
         prediction = asyncio.run(classifier.predict(Image.new("RGB", (64, 48), (120, 160, 210))))
-    assert prediction.label in SCOPE_LABELS
+    assert prediction.label in {"Bunta'a", "Kinilaw na Isda", "Sayongsong", "Other"}
     assert 0.0 <= prediction.confidence <= 1.0
     assert math.isfinite(prediction.confidence)
 
@@ -157,6 +157,28 @@ def test_found_result_requires_score_and_exact_database_record() -> None:
     assert body["delicacy"]["name"] == "Sayongsong"
     assert body["delicacy"]["allergens"][0]["presence"] == "CONTAINS"
     assert fake_catalog.looked_up == ["Sayongsong"]
+
+
+def test_other_prediction_returns_plain_language_no_match_without_catalog_lookup() -> None:
+    with TestClient(app) as client:
+        fake_catalog = _set_fake_dependencies(
+            client,
+            label="Other",
+            score=0.94,
+            record=_record(),
+        )
+        response = client.post(
+            "/classify",
+            files={"file": ("unrelated.png", _png_bytes(), "image/png")},
+        )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "not_found"
+    assert body["code"] == "OTHER_IMAGE"
+    assert "featured delicacies" in body["message"]
+    assert body["prediction"]["label"] == "Other"
+    assert "delicacy" not in body
+    assert fake_catalog.looked_up == []
 
 
 def test_low_match_score_returns_no_match_without_food_details() -> None:
