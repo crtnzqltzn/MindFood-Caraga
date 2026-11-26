@@ -5,6 +5,7 @@ CREATE TABLE delicacies (
     ingredients      TEXT[] NOT NULL,
     caution_message  TEXT NOT NULL,
     source_refs      TEXT[],
+    source_titles TEXT[] NOT NULL DEFAULT '{}',
     image_ref        VARCHAR(255),
     created_at       TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uq_delicacy_name UNIQUE (name)
