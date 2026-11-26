@@ -1,0 +1,1 @@
+"""MindFood Caraga FastAPI application."""

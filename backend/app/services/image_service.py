@@ -8,7 +8,6 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 
 from app.core.settings import MAX_IMAGE_PIXELS
 
-ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
 Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
 
 
@@ -36,13 +35,10 @@ def validate_image(data: bytes) -> ValidatedImage:
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
             with Image.open(io.BytesIO(data)) as image:
-                image_format = (image.format or "").upper()
-                if image_format not in ALLOWED_FORMATS:
-                    raise ImageValidationError(
-                        "UNSUPPORTED_IMAGE_TYPE",
-                        "Use a JPG, PNG, or WebP image.",
-                        415,
-                    )
+                # Validate by decoding the file bytes, not by trusting the
+                # filename extension or multipart content type. Pillow accepts
+                # every image format supported by the installed decoder.
+                image_format = (image.format or "UNKNOWN").upper()
                 width, height = image.size
                 if width < 1 or height < 1 or width * height > MAX_IMAGE_PIXELS:
                     raise ImageValidationError(

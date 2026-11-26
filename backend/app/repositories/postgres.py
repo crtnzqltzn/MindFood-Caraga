@@ -18,6 +18,7 @@ SELECT
     d.ingredients,
     d.caution_message,
     d.source_refs,
+    d.source_titles,
     d.image_ref,
     d.created_at,
     COALESCE(
@@ -121,6 +122,7 @@ GROUP BY d.id
             "ingredients": list(row["ingredients"] or []),
             "caution_message": row["caution_message"],
             "source_refs": list(row["source_refs"] or []),
+            "source_titles": list(row["source_titles"] or []),
             "image_ref": row["image_ref"],
             "created_at": created_at.isoformat() if created_at else None,
             "allergens": allergens or [],

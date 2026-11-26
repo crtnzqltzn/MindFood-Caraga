@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import APIRouter, File, Query, Request, UploadFile
 from fastapi.responses import JSONResponse
 
-from app.core.scope import SCOPE_LABELS
+from app.core.scope import MODEL_LABELS, OTHER_LABEL, SCOPE_LABELS
 from app.core.settings import (
     DATABASE_URL,
     MAX_UPLOAD_BYTES,
@@ -193,7 +193,7 @@ async def classify(request: Request, file: UploadFile = File(...)) -> JSONRespon
         )
 
     if (
-        prediction.label not in SCOPE_LABELS
+        prediction.label not in MODEL_LABELS
         or not math.isfinite(prediction.confidence)
         or not 0.0 <= prediction.confidence <= 1.0
     ):
@@ -209,6 +209,19 @@ async def classify(request: Request, file: UploadFile = File(...)) -> JSONRespon
         "label": prediction.label,
         "confidence": prediction.confidence,
     }
+    if prediction.label == OTHER_LABEL:
+        return JSONResponse(
+            status_code=200,
+            content={
+                "status": "not_found",
+                "code": "OTHER_IMAGE",
+                "message": (
+                    "This photo doesn't match any of our featured delicacies. "
+                    "Please try a clear photo of Bunta'a, Kinilaw na Isda, or Sayongsong."
+                ),
+                "prediction": prediction_payload,
+            },
+        )
     if prediction.confidence < MODEL_CONFIDENCE_THRESHOLD:
         return JSONResponse(
             status_code=200,

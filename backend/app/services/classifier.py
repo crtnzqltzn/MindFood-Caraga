@@ -9,7 +9,7 @@ from typing import Any
 
 from PIL import Image
 
-from app.core.scope import SCOPE_LABELS
+from app.core.scope import MODEL_LABELS
 
 logger = logging.getLogger(__name__)
 
@@ -75,10 +75,10 @@ class ClassifierService:
                 ((int(index), name) for index, name in raw_labels.items()),
                 key=lambda item: item[0],
             )
-            if [index for index, _ in indexed_labels] != list(range(len(SCOPE_LABELS))):
+            if [index for index, _ in indexed_labels] != list(range(len(MODEL_LABELS))):
                 raise ValueError("The label map indices must be contiguous and start at zero.")
             class_names = [name for _, name in indexed_labels]
-            if class_names != list(SCOPE_LABELS):
+            if class_names != list(MODEL_LABELS):
                 raise ValueError("The model label order does not match the supported class order.")
 
             checkpoint = torch.load(
