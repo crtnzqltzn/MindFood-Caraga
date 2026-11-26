@@ -2,7 +2,7 @@
 
 This guide explains how to configure and run MindFood Caraga on Windows using Flutter/Dart, FastAPI/Python, PostgreSQL, and the included trained EfficientNet-B0 image classifier.
 
-The classifier recognizes three delicacies: **Bunta'a**, **Kinilaw na Isda**, and **Sayongsong**. A complete result is shown only when the model's score reaches the configured minimum and PostgreSQL contains the matching delicacy record. Model scores are not calibrated probabilities. Ingredient and allergen records are informational; confirm ingredients and possible cross-contact with the food preparer.
+The classifier recognizes three supported delicacies—**Bunta'a**, **Kinilaw na Isda**, and **Sayongsong**—plus an **Other** model class for photos that do not match the supported delicacies. A complete result is shown only when the model's score reaches the configured minimum and PostgreSQL contains the matching delicacy record. Model scores are not calibrated probabilities. Ingredient and allergen records are informational; confirm ingredients and possible cross-contact with the food preparer.
 
 The project ZIP contains the trained model, its label map, and the separate training code and outputs under `backend/ml`. It does not contain training photos or local database credentials. For training instructions, see [`backend/ml/README.md`](backend/ml/README.md).
 
@@ -20,7 +20,7 @@ Project folders:
 MindFood_Caraga_Phase5/
 ├── frontend/       Flutter/Dart web and mobile app
 ├── backend/        FastAPI service and integrated model adapter
-├── backend/models/ trained EfficientNet-B0 checkpoint and class-label map
+├── backend/models/ trained four-class EfficientNet-B0 checkpoint and class-label map
 ├── database/       PostgreSQL schema and the three supplied food records
 ├── backend/ml/    separate PyTorch training code, split checker, and metrics
 ├── .env.example    safe local settings template
@@ -95,7 +95,7 @@ After it succeeds, load the supplied records and allergen links:
 & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -p 5432 -U postgres -d mindfood -v ON_ERROR_STOP=1 -f database/data/001_seed_delicacies.sql
 ```
 
-The current application scope contains exactly these three delicacies: Bunta'a, Kinilaw na Isda, and Sayongsong. If an older database contains Binaga or Palagsing rows, the API will not return them in search or classification details.
+The database-backed application scope contains exactly these three delicacies: Bunta'a, Kinilaw na Isda, and Sayongsong. If an older database contains Binaga or Palagsing rows, the API will not return them in search or classification details.
 
 ### 4.3 Verify the records
 
@@ -201,7 +201,7 @@ This creates a debug APK that you can install as an app. Flutter is not required
    ```powershell
    Set-Location frontend
    flutter pub get
-   flutter build apk --debug --dart-define=API_BASE_URL=http://192.168.1.10:8000
+   flutter build apk --debug --dart-define=API_BASE_URL=http://192.168.1.21:8000
    ```
 
 4. The APK will be at `frontend\build\app\outputs\flutter-apk\app-debug.apk`. Transfer it to the phone using a method you trust, tap the file, and follow Android's installation prompts.
@@ -223,9 +223,9 @@ If Flutter reports a malformed NDK download, close the build and delete only the
 ## 9. How image results work
 
 - The backend accepts JPG/JPEG, PNG, and WebP images up to 5 MB and applies the EfficientNet-B0 ImageNet preprocessing used during training.
-- The model's verified class-index map is `backend/models/class_labels.json`: `0 = Bunta'a`, `1 = Kinilaw na Isda`, and `2 = Sayongsong`.
+- The model's verified class-index map is `backend/models/class_labels.json`: `0 = Bunta'a`, `1 = Kinilaw na Isda`, `2 = Sayongsong`, and `3 = Other`.
 - The default minimum match score is 0.70. A result below the threshold is returned as “not found”; it does not display delicacy details.
-- At or above the threshold, the backend looks up the exact class name in the supported PostgreSQL records. Ingredients, allergens, caution text, and source references come from that record, not from the classifier.
+- A prediction of `Other` returns a plain-language no-match message and never performs a food-record lookup. For a supported target prediction at or above the threshold, the backend looks up the exact class name in the supported PostgreSQL records. Ingredients, allergens, caution text, and source references come from that record, not from the classifier.
 - The image is processed in memory and is not saved by the classification route.
 - A high test-set score is not a guarantee for every camera, vendor, serving, or background. The submitted training/evaluation package reports 99.26% accuracy and macro F1 on 135 held-out test images; those image files were not included with this application ZIP, so the metrics were not independently recalculated here.
 - Allergen information is not a guarantee of safety. Ask the vendor about ingredients, substitutions, and cross-contact.
@@ -259,4 +259,4 @@ The backend tests cover model loading/inference, image validation, readiness, da
 - `POST /classify` — multipart field `file`; returns a database-backed `found` response, a threshold-related `not_found` response, or an actionable service error.
 - `GET /docs` — interactive API documentation.
 
-No account is required. The classifier and food records are informational and are not medical advice or a food-safety guarantee.
+No account is required. The classifier and food records are informational and are not medical advice or a food-safety guarantee. A no-match result means the image was not verified as one of the supported delicacies.
