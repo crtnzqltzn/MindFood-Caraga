@@ -50,7 +50,7 @@ VALUES
         ARRAY[
             'SAYONGSONG - PH World Expo',
             'Caraga Region XIII',
-            'Sayongsong: Surigae City''s Sweet Delicacy'
+            'Sayongsong: Surigao City''s Sweet Delicacy'
         ]
     ),
     (
