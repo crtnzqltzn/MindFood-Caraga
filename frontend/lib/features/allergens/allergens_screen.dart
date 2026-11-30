@@ -57,20 +57,20 @@ class _AllergensScreenState extends State<AllergensScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                'These links reflect allergen associations recorded in the connected PostgreSQL dataset. They are not a complete guarantee for every vendor or preparation.',
+                'Always verify the specific ingredients, preparation method, and possible cross-contact with the food vendor.',
                 style: Theme.of(context).textTheme.bodyLarge
-                    ?.copyWith(color: MindFoodColors.muted),
+                    ?.copyWith(color: MindFoodColors.ink),
               ),
               const SizedBox(height: 22),
               const _PresenceGuide(
                 title: 'CONTAINS',
-                body: 'The record explicitly lists the named allergen as present in the delicacy.',
+                body: 'The specified allergen is definitely in the delicacy.',
                 color: MindFoodColors.red,
               ),
               const SizedBox(height: 12),
               const _PresenceGuide(
                 title: 'MAY_CONTAIN',
-                body: 'The record notes a possible presence. Confirm ingredients and cross-contact details with the food preparer.',
+                body: 'The specified allergen might be in the delicacy. Ask the origin of the delicacy for confirmation.',
                 color: MindFoodColors.caution,
               ),
               const SizedBox(height: 24),
@@ -107,13 +107,6 @@ class _AllergensScreenState extends State<AllergensScreen> {
                   ),
                 ),
               const SizedBox(height: 10),
-              const Text(
-                'Always verify the specific ingredients, preparation method, and possible cross-contact with the food vendor.',
-                style: TextStyle(
-                  color: MindFoodColors.muted,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
             ],
           ),
         ),
