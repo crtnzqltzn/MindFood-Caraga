@@ -72,7 +72,7 @@ class DelicacyDetails extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Caution message',
+                    'Caution',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 5),
@@ -84,7 +84,7 @@ class DelicacyDetails extends StatelessWidget {
         ),
       ),
       _DetailSection(
-        title: 'More info',
+        title: '\nMore info',
         child: _SourceLinks(record: record),
       ),
     ],
@@ -98,29 +98,38 @@ class _SourceLinks extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final links = record.sourceRefs
-        .map((value) => Uri.tryParse(value.trim()))
-        .whereType<Uri>()
-        .where(
-          (uri) => uri.scheme.toLowerCase() == 'https' && uri.host.isNotEmpty,
-        )
-        .toList();
+    final links = <({Uri uri, String title})>[];
+    for (var index = 0; index < record.sourceRefs.length; index++) {
+      final uri = Uri.tryParse(record.sourceRefs[index].trim());
+      if (uri == null ||
+          uri.scheme.toLowerCase() != 'https' ||
+          uri.host.isEmpty) {
+        continue;
+      }
+      final storedTitle = index < record.sourceTitles.length
+          ? record.sourceTitles[index].trim()
+          : '';
+      links.add((
+        uri: uri,
+        title: storedTitle.isEmpty ? uri.host : storedTitle,
+      ));
+    }
+
     if (links.isEmpty) {
       return const Text('No source references are recorded for this delicacy.');
     }
 
-    return Wrap(
-      spacing: 8,
-      runSpacing: 4,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (var index = 0; index < links.length; index++)
+        for (final link in links)
           Tooltip(
-            message: 'Open source ${index + 1}: ${links[index].host}',
+            message: 'Open ${link.title}',
             child: TextButton.icon(
               onPressed: () =>
-                  launchUrl(links[index], mode: LaunchMode.externalApplication),
+                  launchUrl(link.uri, mode: LaunchMode.externalApplication),
               icon: const Icon(Icons.open_in_new_rounded, size: 18),
-              label: const Text('More info'),
+              label: Text(link.title),
             ),
           ),
       ],
