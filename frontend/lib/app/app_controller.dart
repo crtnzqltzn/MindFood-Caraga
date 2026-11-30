@@ -1,119 +1,154 @@
-import 'dart:async';
-import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:image_picker/image_picker.dart';
 
-import 'package:flutter/material.dart' show MaterialApp, Scaffold, Widget;
-import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
-import 'package:provider/provider.dart';
+import '../shared/api/mindfood_api.dart';
+import '../shared/models/catalog_models.dart';
 
-import 'package:mindfood_caraga/app/app_controller.dart';
-import 'package:mindfood_caraga/app/app_theme.dart';
-import 'package:mindfood_caraga/features/directory/directory_screen.dart';
-import 'package:mindfood_caraga/shared/api/mindfood_api.dart';
+enum RequestPhase { idle, processing, complete, failed }
 
-Map<String, Object?> _record(String name, int id) => {
-  'id': id,
-  'name': name,
-  'description': 'Description for $name',
-  'ingredients': <String>[],
-  'caution_message': 'Ask the vendor about ingredients.',
-  'source_refs': <String>[],
-  'image_ref': null,
-  'allergens': <Map<String, Object?>>[],
-};
+enum CatalogPhase { idle, loading, ready, unavailable }
 
-http.Response _response(String name, int id) => http.Response(
-  jsonEncode({
-    'status': 'ok',
-    'items': [_record(name, id)],
-  }),
-  200,
-  headers: const {'content-type': 'application/json'},
-);
+class AppController extends ChangeNotifier {
+  AppController(this._api);
+  final MindFoodApi _api;
 
-void main() {
-  test(
-    'a slow old catalog response cannot replace the latest search',
-    () async {
-      final oldRequestStarted = Completer<void>();
-      final releaseOldRequest = Completer<void>();
-      final client = MockClient((request) async {
-        final query = request.url.queryParameters['search'] ?? '';
-        if (query == 'older query') {
-          oldRequestStarted.complete();
-          await releaseOldRequest.future;
-          return _response("Bunta'a", 1);
-        }
-        return _response('Sayongsong', 2);
-      });
-      final controller = AppController(MindFoodApi(client: client));
-      addTearDown(controller.dispose);
+  XFile? selectedImage;
+  RequestPhase requestPhase = RequestPhase.idle;
+  Map<String, dynamic>? classificationResponse;
+  String? requestError;
 
-      final olderSearch = controller.loadCatalog('older query');
-      await oldRequestStarted.future;
-      await controller.loadCatalog('newer query');
-      releaseOldRequest.complete();
-      await olderSearch;
+  CatalogPhase catalogPhase = CatalogPhase.idle;
+  List<DelicacyRecord> catalogRecords = const [];
+  String catalogMessage = '';
+  int _catalogRequestGeneration = 0;
 
-      expect(controller.catalogPhase, CatalogPhase.ready);
-      expect(controller.catalogRecords, hasLength(1));
-      expect(controller.catalogRecords.single.name, 'Sayongsong');
-    },
-  );
+  Future<void> setSelectedImage(XFile? image) async {
+    selectedImage = image;
+    classificationResponse = null;
+    requestError = null;
+    requestPhase = RequestPhase.idle;
+    notifyListeners();
+  }
 
-  testWidgets(
-    'directory accepts a newer initial search while an old one is pending',
-    (tester) async {
-      final oldRequestStarted = Completer<void>();
-      final newRequestStarted = Completer<void>();
-      final releaseOldRequest = Completer<void>();
-      final queries = <String>[];
-      final client = MockClient((request) async {
-        final query = request.url.queryParameters['search'] ?? '';
-        queries.add(query);
-        if (query == 'older query') {
-          oldRequestStarted.complete();
-          await releaseOldRequest.future;
-          return _response("Bunta'a", 1);
-        }
-        if (query == 'newer query') {
-          newRequestStarted.complete();
-        }
-        return _response('Sayongsong', 2);
-      });
-      final controller = AppController(MindFoodApi(client: client));
-      addTearDown(controller.dispose);
+  Future<void> classifySelected() async {
+    final image = selectedImage;
+    if (image == null) {
+      requestError = 'Choose a photo before continuing.';
+      requestPhase = RequestPhase.failed;
+      notifyListeners();
+      return;
+    }
 
-      Widget buildScreen(String search) => ChangeNotifierProvider.value(
-        value: controller,
-        child: MaterialApp(
-          theme: MindFoodTheme.light,
-          home: Scaffold(
-            body: DirectoryScreen(
-              initialSearch: search,
-              onSelectRecord: (_) {},
-            ),
-          ),
-        ),
-      );
+    requestError = null;
+    classificationResponse = null;
+    requestPhase = RequestPhase.processing;
+    notifyListeners();
+    try {
+      classificationResponse = await _api.classify(image);
+      requestPhase = RequestPhase.complete;
+    } catch (error) {
+      requestError = error is MindFoodApiException ? error.message : 'The service could not be reached. Check your connection and try again.';
+      classificationResponse = {
+        'status': 'service_error',
+        'code': 'SERVICE_UNAVAILABLE',
+        'message': requestError,
+      };
+      requestPhase = RequestPhase.failed;
+    }
+    notifyListeners();
+  }
 
-      await tester.pumpWidget(buildScreen('older query'));
-      await tester.pump();
-      await oldRequestStarted.future;
+  Future<void> loadCatalog(String search) async {
+    final requestGeneration = ++_catalogRequestGeneration;
+    catalogPhase = CatalogPhase.loading;
+    catalogMessage = '';
+    notifyListeners();
+    try {
+      final response = await _api.searchDelicacies(search);
+      if (requestGeneration != _catalogRequestGeneration) return;
+      final rawItems = response['items'];
+      if (response['status'] == 'ok' && rawItems is List) {
+        catalogRecords = rawItems
+            .whereType<Map>()
+            .map(
+              (item) =>
+                  DelicacyRecord.fromJson(Map<String, dynamic>.from(item)),
+            )
+            .toList();
+        catalogPhase = CatalogPhase.ready;
+      } else {
+        catalogRecords = const [];
+        catalogPhase = CatalogPhase.unavailable;
+        catalogMessage =
+            (response['message'] ??
+                    'Verified delicacy records are not available yet.')
+                .toString();
+      }
+    } catch (error) {
+      if (requestGeneration != _catalogRequestGeneration) return;
+      catalogRecords = const [];
+      catalogPhase = CatalogPhase.unavailable;
+      catalogMessage = error is MindFoodApiException
+          ? error.message
+          : 'The delicacy directory could not be reached right now.';
+    }
+    notifyListeners();
+  }
 
-      await tester.pumpWidget(buildScreen('newer query'));
-      await tester.pump();
-      await newRequestStarted.future;
-      await tester.pumpAndSettle();
+  XFile? classifiedPhotoFor(DelicacyRecord record) {
+    final photo = selectedImage;
+    final response = classificationResponse;
+    final rawDelicacy = response?['delicacy'];
+    if (photo == null ||
+        response == null ||
+        response['status'] != 'found' ||
+        rawDelicacy is! Map) {
+      return null;
+    }
 
-      releaseOldRequest.complete();
-      await tester.pumpAndSettle();
+    final matched = DelicacyRecord.fromJson(
+      Map<String, dynamic>.from(rawDelicacy),
+    );
+    final sameRecord = record.id > 0 && matched.id > 0
+        ? record.id == matched.id && record.name.trim() == matched.name.trim()
+        : record.name.trim().toLowerCase() == matched.name.trim().toLowerCase();
+    if (!sameRecord) return null;
 
-      expect(queries, ['older query', 'newer query']);
-      expect(find.text('Sayongsong'), findsOneWidget);
-      expect(find.text("Bunta'a"), findsNothing);
-      expect(controller.catalogRecords.single.name, 'Sayongsong');
-    },
-  );
+    final prediction = response['prediction'];
+    if (prediction is Map) {
+      final label =
+          prediction['label'] ??
+          prediction['class_name'] ??
+          prediction['class'];
+      if (label is String &&
+          label.trim().isNotEmpty &&
+          label.trim().toLowerCase() != matched.name.trim().toLowerCase()) {
+        return null;
+      }
+    }
+    final topLevelLabel =
+        response['prediction_label'] ?? response['class_name'];
+    if (topLevelLabel is String &&
+        topLevelLabel.trim().isNotEmpty &&
+        topLevelLabel.trim().toLowerCase() !=
+            matched.name.trim().toLowerCase()) {
+      return null;
+    }
+
+    return photo;
+  }
+
+  void resetClassification() {
+    selectedImage = null;
+    classificationResponse = null;
+    requestError = null;
+    requestPhase = RequestPhase.idle;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _api.close();
+    super.dispose();
+  }
 }
