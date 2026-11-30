@@ -1,3 +1,28 @@
+# MindFood Caraga
+
+MindFood Caraga is a cross-platform Flutter application for image-based classification of selected Caraga Region delicacies: Bunta’a, Kinilaw na Isda, and Sayongsong.
+
+The system uses a four-class EfficientNet-B0 model with an Other class for sampled non-target images. The FastAPI backend validates uploaded images, performs model inference, applies a minimum raw model-score threshold, and retrieves verified delicacy information from PostgreSQL.
+
+The system provides descriptions, ingredients, caution messages, allergen-awareness information, and source references. It does not detect allergens directly from image pixels, diagnose allergies, or guarantee that a particular food serving is allergen-free.
+
+## Technology Stack
+
+- Flutter/Dart — Web and mobile application
+- FastAPI/Python — Backend API and inference integration
+- PyTorch/TorchVision — EfficientNet-B0 model training and inference
+- PostgreSQL — Delicacy and allergen-awareness database
+- Pillow — Image validation, orientation correction, and RGB conversion
+
+## Supported Model Classes
+
+- Bunta’a
+- Kinilaw na Isda
+- Sayongsong
+- Other
+
+The Other class produces a no-match response and is not stored as a delicacy record in the database
+
 # MindFood Caraga — Windows Setup and Run Guide
 
 This guide explains how to configure and run MindFood Caraga on Windows using Flutter/Dart, FastAPI/Python, PostgreSQL, and the included trained EfficientNet-B0 image classifier.
