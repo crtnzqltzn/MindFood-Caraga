@@ -9,8 +9,6 @@ import '../../shared/widgets/page_frame.dart';
 import '../../shared/widgets/photo_preview.dart';
 
 const int _maxUploadBytes = 5 * 1024 * 1024;
-const Set<String> _allowedExtensions = {'jpg', 'jpeg', 'png', 'webp'};
-
 typedef HomePhotoPicker = Future<XFile?> Function(ImageSource source);
 
 class HomeScreen extends StatefulWidget {
@@ -34,11 +32,9 @@ class _HomeScreenState extends State<HomeScreen> {
           : await widget.photoPicker!(source);
       if (!mounted || picked == null) return;
 
-      final extension = picked.name.split('.').last.toLowerCase();
-      if (!_allowedExtensions.contains(extension)) {
-        setState(() => _selectionError = 'Use a JPG, PNG, or WebP image.');
-        return;
-      }
+      // Do not reject by filename extension. The backend validates and decodes
+      // the actual image bytes, so formats such as BMP, GIF, TIFF, and JPEG
+      // 2000 can also be accepted when the installed decoder supports them.
       final size = await picked.length();
       if (!mounted) return;
       if (size > _maxUploadBytes) {
@@ -209,7 +205,7 @@ class _WelcomeDescription extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     'Explore the flavors of Caraga Region with a photo or search by name.',
     style: Theme.of(context).textTheme.bodyLarge
-        ?.copyWith(color: MindFoodColors.muted),
+        ?.copyWith(color: MindFoodColors.ink),
   );
 }
 
@@ -278,7 +274,7 @@ class _UploadCallout extends StatelessWidget {
                   ),
                   SizedBox(height: 3),
                   Text(
-                    'JPG, PNG, or WebP · up to 5 MB',
+                    'Any Image File Format (PNG, JPG, WebP...) · up to 5 MB',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 11, color: MindFoodColors.muted),
                   ),
@@ -467,13 +463,14 @@ class _HowItWorksCard extends StatelessWidget {
         const _StepRow(
           number: '02',
           title: 'Image analysis',
-          detail: 'A photo is compared with the three delicacies recognized by the system.',
+          detail:
+              'A photo is checked against three supported Caraga delicacies.',
           icon: Icons.center_focus_strong_outlined,
         ),
         const _StepRow(
           number: '03',
           title: 'Get your results',
-          detail: 'A delicacy match will display along with its ingredients and allergen information.',
+          detail: 'A delicacy match will display along with its ingredients and allergen information. Photos that do not match the supported delicacies are shown as no match.',
           icon: Icons.fact_check_outlined,
           last: true,
         ),
