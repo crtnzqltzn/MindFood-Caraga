@@ -32,6 +32,7 @@ class ResultScreen extends StatelessWidget {
                   controller.requestError ??
                   'The result could not be loaded right now.')
               .toString();
+      final code = (response['code'] ?? '').toString();
       if (status == 'found' && response['delicacy'] is Map) {
         final record = DelicacyRecord.fromJson(
           Map<String, dynamic>.from(response['delicacy'] as Map),
@@ -47,7 +48,7 @@ class ResultScreen extends StatelessWidget {
       }
       if (status == 'not_found') {
         return _OutcomeScreen(
-          title: 'No match found',
+          title: code == 'OTHER_IMAGE' ? 'No match found' : 'No match found',
           icon: Icons.search_off_rounded,
           color: MindFoodColors.caution,
           message: message.isEmpty
