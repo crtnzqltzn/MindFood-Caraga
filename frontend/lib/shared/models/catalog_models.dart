@@ -26,6 +26,7 @@ class DelicacyRecord {
     required this.allergens,
     this.imageRef,
     this.sourceRefs = const [],
+    this.sourceTitles = const [],
   });
 
   final int id;
@@ -36,11 +37,13 @@ class DelicacyRecord {
   final List<AllergenRecord> allergens;
   final String? imageRef;
   final List<String> sourceRefs;
+  final List<String> sourceTitles;
 
   factory DelicacyRecord.fromJson(Map<String, dynamic> json) {
     final rawAllergens = json['allergens'];
     final rawIngredients = json['ingredients'];
     final rawSources = json['source_refs'];
+    final rawSourceTitles = json['source_titles'];
     return DelicacyRecord(
       id: (json['id'] as num?)?.toInt() ?? 0,
       name: (json['name'] ?? '').toString(),
@@ -61,6 +64,9 @@ class DelicacyRecord {
       imageRef: json['image_ref']?.toString(),
       sourceRefs: rawSources is List
           ? rawSources.map((value) => value.toString()).toList()
+          : const [],
+      sourceTitles: rawSourceTitles is List
+          ? rawSourceTitles.map((value) => value.toString()).toList()
           : const [],
     );
   }
