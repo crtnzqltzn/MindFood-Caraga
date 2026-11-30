@@ -113,24 +113,14 @@ class _RootShellState extends State<RootShell> {
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     final isMobile = width < 600;
-    final isCompactWeb = width >= 600 && width < 1000;
-
-    // Mobile keeps the existing proportions. Tablet and web use a separate,
-    // tighter branch so the navbar does not become unnecessarily tall or wide.
-    final toolbarHeight = isMobile ? 72.0 : (isCompactWeb ? 74.0 : 78.0);
-    final headerTopGap = isMobile ? 6.0 : (isCompactWeb ? 8.0 : 10.0);
-    final maxContentWidth = isMobile
-        ? double.infinity
-        : (isCompactWeb ? 1000.0 : 1120.0);
-    final contentGutter = isMobile ? 18.0 : (isCompactWeb ? 14.0 : 16.0);
-    final centeredInset = isMobile
-        ? 0.0
-        : ((width - maxContentWidth) / 2)
-              .clamp(0.0, double.infinity)
-              .toDouble();
-    final headerOuterInset = isMobile ? 12.0 : centeredInset;
-    final logoWidth = isMobile ? 210.0 : (isCompactWeb ? 220.0 : 240.0);
-    final logoHeight = isMobile ? 44.0 : (isCompactWeb ? 48.0 : 52.0);
+    final toolbarHeight = isMobile ? 72.0 : 116.0;
+    final headerTopGap = isMobile ? 6.0 : 12.0;
+    const maxContentWidth = 1180.0;
+    final contentGutter = width < 600 ? 18.0 : 24.0;
+    final centeredInset = ((width - maxContentWidth) / 2)
+        .clamp(0.0, double.infinity)
+        .toDouble();
+    final headerOuterInset = centeredInset + (width < 600 ? 12.0 : 0.0);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -179,7 +169,7 @@ class _RootShellState extends State<RootShell> {
                         padding: EdgeInsets.symmetric(
                           horizontal: contentGutter,
                         ),
-                        radius: isMobile ? 22 : 18,
+                        radius: 22,
                         borderWidth: 1.2,
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -192,8 +182,8 @@ class _RootShellState extends State<RootShell> {
                                 onTap: () => _open(_AppPage.home),
                                 child: Image.asset(
                                   'assets/brand/mindfood_logo_brand.png',
-                                  width: logoWidth,
-                                  height: logoHeight,
+                                  width: width < 600 ? 210 : 280,
+                                  height: isMobile ? 44 : 60,
                                   fit: BoxFit.cover,
                                   semanticLabel: 'MindFood Caraga',
                                 ),
