@@ -184,7 +184,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                     ),
                   if (controller.catalogPhase == CatalogPhase.ready &&
                       records.isEmpty)
-                    _NoResults(query: _submittedSearch, onClear: _clearSearch),
+                    _NoResults(query: _submittedSearch),
                   if (controller.catalogPhase == CatalogPhase.ready &&
                       records.isNotEmpty) ...[
                     const SizedBox(height: 10),
@@ -306,10 +306,9 @@ class _DirectoryNotice extends StatelessWidget {
 }
 
 class _NoResults extends StatelessWidget {
-  const _NoResults({required this.query, required this.onClear});
+  const _NoResults({required this.query});
 
   final String query;
-  final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -342,14 +341,6 @@ class _NoResults extends StatelessWidget {
               textAlign: TextAlign.center,
               style: const TextStyle(color: MindFoodColors.muted),
             ),
-            if (query.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              TextButton.icon(
-                onPressed: onClear,
-                icon: const Icon(Icons.clear_all_rounded),
-                label: const Text('Clear search'),
-              ),
-            ],
           ],
         ),
       ),
